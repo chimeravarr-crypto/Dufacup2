@@ -187,7 +187,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="font-sport text-lg sm:text-xl font-bold tracking-wide text-white uppercase leading-none">
-                BADUNG UNITED <span class="gold-gradient-text">DNP FOTO &amp; ID CARD B4</span> <span class="inline-block ml-1 px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 align-middle">v4</span>
+                BADUNG UNITED <span class="gold-gradient-text">DNP FOTO &amp; ID CARD B4</span> <span class="inline-block ml-1 px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 align-middle">v5</span>
               </h1>
             </div>
             <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">
@@ -1001,7 +1001,7 @@
         const text = document.getElementById('toastText');
         const icon = document.getElementById('toastIcon');
         text.textContent = msg;
-        icon.className = 'w-4 h-4 shrink-0 ' + (type === 'err' ? 'text-red-400' : type === 'warn' ? 'text-amber-400' : 'text-emerald-400');
+        icon.setAttribute('class', 'w-4 h-4 shrink-0 ' + (type === 'err' ? 'text-red-400' : type === 'warn' ? 'text-amber-400' : 'text-emerald-400'));
         toast.classList.remove('hidden');
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => toast.classList.add('hidden'), 3400);
