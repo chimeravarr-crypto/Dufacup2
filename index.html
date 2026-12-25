@@ -832,16 +832,20 @@
 
       <!-- Action Buttons Bar -->
       <div class="px-5 py-3 bg-[#101017] border-b border-zinc-800 flex flex-wrap items-center gap-2">
-        <a id="btnDirectPdfDownload" href="#" download="BadungUnited.pdf" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#E5C158] via-[#D4AF37] to-[#B08922] hover:brightness-110 text-black font-extrabold text-xs flex items-center gap-1.5 transition">
+        <a id="btnDirectPdfDownload" href="#" download="BadungUnited.pdf" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#E5C158] via-[#D4AF37] to-[#B08922] hover:brightness-110 text-black font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer">
           <i data-lucide="file-down" class="w-4 h-4"></i> Download File PDF (.pdf)
         </a>
+        <button id="btnSharePdfMobile" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-1.5 transition">
+          <i data-lucide="share-2" class="w-4 h-4"></i> Simpan / Bagikan PDF (HP)
+        </button>
         <button id="btnBrowserPrintPdf" type="button" class="px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs flex items-center gap-1.5 transition">
-          <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Save as PDF (HP &amp; Laptop)
+          <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Save as PDF
         </button>
         <a id="btnDirectImgDownload" href="#" download="BadungUnited_HD.jpg" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold text-xs flex items-center gap-1.5 transition">
           <i data-lucide="image" class="w-4 h-4"></i> Simpan Gambar HD (.jpg)
         </a>
       </div>
+      <div id="exportStatusBanner" class="hidden px-5 py-2 bg-red-950/60 border-b border-red-800/60 text-[11px] text-red-200"></div>
 
       <!-- Helpful tip for preview vs hosted HTML -->
       <div class="px-5 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] text-amber-200 flex items-start gap-2">
@@ -954,6 +958,8 @@
       let pendingConfirmCallback = null;
       let toastTimer = null;
       let lastPdfBlobUrl = null;
+      let lastPdfBlob = null;
+      let lastPdfFilename = 'DUFA_Cup_II.pdf';
       let currentExportPageSizeCss = '105mm 150mm';
 
       function loadState() {
@@ -1035,7 +1041,17 @@
           img.onload = function () {
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d');
-            if (isSquareLogo) {
+            if (isSquareLogo === 'contain') {
+              const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              canvas.width = w;
+              canvas.height = h;
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              cb(canvas.toDataURL('image/jpeg', 0.90));
+            } else if (isSquareLogo) {
               const size = Math.min(maxW, 300);
               canvas.width = size;
               canvas.height = size;
@@ -1796,11 +1812,113 @@
       // ============================================================
       // 3. UNIFIED EXPORT ENGINE (PDF + PRINT-TO-PDF + HD IMAGE)
       // ============================================================
+      // Zero-dependency Pure-JS JPEG -> Valid PDF-1.4 Binary Builder
+      // Works 100% offline/online/HTTPS even when CDN jsPDF is blocked!
+      function parseJpegSize(bytes) {
+        let i = 2;
+        while (i < bytes.length - 9) {
+          if (bytes[i] !== 0xFF) { i++; continue; }
+          const marker = bytes[i + 1];
+          if (marker >= 0xC0 && marker <= 0xC3) {
+            const h = (bytes[i + 5] << 8) + bytes[i + 6];
+            const w = (bytes[i + 7] << 8) + bytes[i + 8];
+            return { width: w, height: h };
+          }
+          const segLen = (bytes[i + 2] << 8) + bytes[i + 3];
+          i += 2 + segLen;
+        }
+        return { width: 1240, height: 1754 };
+      }
+
+      function dataUrlToUint8(dataUrl) {
+        const b64 = dataUrl.split(',')[1];
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      function buildPdfBlobFromJpegs(pageDataUrls, pageWidthMm, pageHeightMm) {
+        const ptW = +(pageWidthMm * 72 / 25.4).toFixed(2);
+        const ptH = +(pageHeightMm * 72 / 25.4).toFixed(2);
+        const enc = new TextEncoder();
+        const chunks = [];
+        const offsets = [0];
+        let pos = 0;
+
+        function pushStr(s) {
+          const b = enc.encode(s);
+          chunks.push(b);
+          pos += b.length;
+        }
+        function pushBytes(b) {
+          chunks.push(b);
+          pos += b.length;
+        }
+        function startObj(id) {
+          offsets[id] = pos;
+          pushStr(`${id} 0 obj\n`);
+        }
+        function endObj() {
+          pushStr(`\nendobj\n`);
+        }
+
+        pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+        const n = pageDataUrls.length;
+        // Object IDs: 1=Catalog, 2=Pages, per page i: pageObj=3+3*i, contentObj=4+3*i, imgObj=5+3*i
+        startObj(1);
+        pushStr('<< /Type /Catalog /Pages 2 0 R >>');
+        endObj();
+
+        const kids = [];
+        for (let i = 0; i < n; i++) kids.push(`${3 + 3 * i} 0 R`);
+        startObj(2);
+        pushStr(`<< /Type /Pages /Count ${n} /Kids [ ${kids.join(' ')} ] >>`);
+        endObj();
+
+        for (let i = 0; i < n; i++) {
+          const jpegBytes = dataUrlToUint8(pageDataUrls[i]);
+          const dim = parseJpegSize(jpegBytes);
+          const pageObjId = 3 + 3 * i;
+          const contentObjId = 4 + 3 * i;
+          const imgObjId = 5 + 3 * i;
+
+          startObj(pageObjId);
+          pushStr(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im${i} ${imgObjId} 0 R >> >> /Contents ${contentObjId} 0 R >>`);
+          endObj();
+
+          const streamCmd = `q\n${ptW} 0 0 ${ptH} 0 0 cm\n/Im${i} Do\nQ\n`;
+          startObj(contentObjId);
+          pushStr(`<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}endstream`);
+          endObj();
+
+          startObj(imgObjId);
+          pushStr(`<< /Type /XObject /Subtype /Image /Width ${dim.width} /Height ${dim.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+          pushBytes(jpegBytes);
+          pushStr(`\nendstream`);
+          endObj();
+        }
+
+        const totalObjs = 2 + 3 * n;
+        const xrefPos = pos;
+        pushStr(`xref\n0 ${totalObjs + 1}\n`);
+        pushStr('0000000000 65535 f \n');
+        for (let id = 1; id <= totalObjs; id++) {
+          pushStr(String(offsets[id]).padStart(10, '0') + ' 00000 n \n');
+        }
+        pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+        return new Blob(chunks, { type: 'application/pdf' });
+      }
+
       async function openExportSuite({ title, subtitle, filenameBase, pageWidthMm, pageHeightMm, pageDataUrls }) {
         const previewEl = document.getElementById('exportPagesPreview');
         const printContainer = document.getElementById('printSheetContainer');
         const directPdfBtn = document.getElementById('btnDirectPdfDownload');
         const directImgBtn = document.getElementById('btnDirectImgDownload');
+        const statusBanner = document.getElementById('exportStatusBanner');
+        statusBanner.classList.add('hidden');
+        statusBanner.textContent = '';
 
         document.getElementById('exportModalTitle').textContent = title;
         document.getElementById('exportModalSub').textContent = subtitle;
@@ -1836,35 +1954,48 @@
         directImgBtn.href = pageDataUrls[0];
         directImgBtn.download = `${filenameBase}.jpg`;
 
-        // Generate real PDF via jsPDF if available
+        // Build REAL PDF binary (jsPDF if loaded, otherwise built-in pure-JS PDF builder!)
         if (lastPdfBlobUrl) {
           try { URL.revokeObjectURL(lastPdfBlobUrl); } catch (e) {}
           lastPdfBlobUrl = null;
         }
+        lastPdfBlob = null;
+        lastPdfFilename = `${filenameBase}.pdf`;
 
-        if (window.jspdf && window.jspdf.jsPDF) {
-          const { jsPDF } = window.jspdf;
-          const doc = new jsPDF({
-            orientation: pageWidthMm > pageHeightMm ? 'landscape' : 'portrait',
-            unit: 'mm',
-            format: [pageWidthMm, pageHeightMm]
-          });
-          pageDataUrls.forEach((url, idx) => {
-            if (idx > 0) doc.addPage([pageWidthMm, pageHeightMm], 'portrait');
-            doc.addImage(url, 'JPEG', 0, 0, pageWidthMm, pageHeightMm);
-          });
+        try {
+          if (window.jspdf && window.jspdf.jsPDF) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+              orientation: pageWidthMm > pageHeightMm ? 'landscape' : 'portrait',
+              unit: 'mm',
+              format: [pageWidthMm, pageHeightMm]
+            });
+            pageDataUrls.forEach((url, idx) => {
+              if (idx > 0) doc.addPage([pageWidthMm, pageHeightMm], pageWidthMm > pageHeightMm ? 'landscape' : 'portrait');
+              doc.addImage(url, 'JPEG', 0, 0, pageWidthMm, pageHeightMm);
+            });
+            lastPdfBlob = doc.output('blob');
+          } else {
+            lastPdfBlob = buildPdfBlobFromJpegs(pageDataUrls, pageWidthMm, pageHeightMm);
+          }
 
-          const pdfBlob = doc.output('blob');
-          lastPdfBlobUrl = URL.createObjectURL(pdfBlob);
+          lastPdfBlobUrl = URL.createObjectURL(lastPdfBlob);
           directPdfBtn.href = lastPdfBlobUrl;
-          directPdfBtn.download = `${filenameBase}.pdf`;
+          directPdfBtn.download = lastPdfFilename;
           directPdfBtn.classList.remove('opacity-50', 'pointer-events-none');
-
-          // Also attempt immediate save when supported by browser
-          try { doc.save(`${filenameBase}.pdf`); } catch (e) {}
-        } else {
-          directPdfBtn.href = '#';
-          directPdfBtn.classList.add('opacity-50', 'pointer-events-none');
+        } catch (err) {
+          try {
+            lastPdfBlob = buildPdfBlobFromJpegs(pageDataUrls, pageWidthMm, pageHeightMm);
+            lastPdfBlobUrl = URL.createObjectURL(lastPdfBlob);
+            directPdfBtn.href = lastPdfBlobUrl;
+            directPdfBtn.download = lastPdfFilename;
+            directPdfBtn.classList.remove('opacity-50', 'pointer-events-none');
+          } catch (err2) {
+            statusBanner.textContent = 'Gagal membuat file PDF otomatis (' + (err2.message || err2) + '). Silakan gunakan tombol Cetak / Save as PDF atau Simpan Gambar HD (.jpg).';
+            statusBanner.classList.remove('hidden');
+            directPdfBtn.href = '#';
+            directPdfBtn.classList.add('opacity-50', 'pointer-events-none');
+          }
         }
 
         const modal = document.getElementById('exportModal');
@@ -2571,7 +2702,7 @@
       document.getElementById('inputKiaPhoto').addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        processUploadedImage(file, 720, 450, true, (dataUrl) => {
+        processUploadedImage(file, 880, 560, 'contain', (dataUrl) => {
           currentKiaData = dataUrl;
           updateKiaThumb();
           showToast('Foto KIA berhasil dilampirkan (siap dicetak di PDF DSP)!');
@@ -2706,6 +2837,48 @@
       document.getElementById('btnCloseExportModal').addEventListener('click', closeExportModal);
       document.getElementById('btnBrowserPrintPdf').addEventListener('click', () => {
         window.print();
+      });
+
+      document.getElementById('btnDirectPdfDownload').addEventListener('click', (e) => {
+        if (!lastPdfBlobUrl) {
+          e.preventDefault();
+          showToast('File PDF belum siap, gunakan Cetak / Save as PDF.', 'warn');
+          return;
+        }
+        showToast(`Mengunduh ${lastPdfFilename}...`);
+      });
+
+      document.getElementById('btnSharePdfMobile').addEventListener('click', async () => {
+        if (!lastPdfBlob) {
+          showToast('File PDF belum siap.', 'warn');
+          return;
+        }
+        try {
+          const pdfFile = new File([lastPdfBlob], lastPdfFilename, { type: 'application/pdf' });
+          if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+            await navigator.share({
+              files: [pdfFile],
+              title: lastPdfFilename,
+              text: 'File PDF DNP / ID Card Badung United & DUFA Cup II'
+            });
+            showToast('PDF siap disimpan / dibagikan!');
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+        // Fallback: open Blob URL in new tab so user can save directly from browser PDF viewer
+        if (lastPdfBlobUrl) {
+          const win = window.open(lastPdfBlobUrl, '_blank');
+          if (!win) {
+            const a = document.createElement('a');
+            a.href = lastPdfBlobUrl;
+            a.download = lastPdfFilename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+          }
+        }
       });
 
       // Export CSV
