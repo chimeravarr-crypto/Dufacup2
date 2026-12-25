@@ -187,7 +187,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="font-sport text-lg sm:text-xl font-bold tracking-wide text-white uppercase leading-none">
-                BADUNG UNITED <span class="gold-gradient-text">DNP FOTO &amp; ID CARD B4</span>
+                BADUNG UNITED <span class="gold-gradient-text">DNP FOTO &amp; ID CARD B4</span> <span class="inline-block ml-1 px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 align-middle">v4</span>
               </h1>
             </div>
             <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">
@@ -889,6 +889,21 @@
   <script>
     (function () {
       'use strict';
+
+      function reportFatal(label, err) {
+        const msg = (err && (err.message || err.reason)) ? (err.message || err.reason) : String(err);
+        let box = document.getElementById('globalDebugBanner');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'globalDebugBanner';
+          box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#991B1B;color:#FFF;padding:12px 16px;font-size:12px;font-family:sans-serif;box-shadow:0 4px 20px rgba(0,0,0,0.6);word-break:break-word;';
+          document.body.appendChild(box);
+        }
+        box.textContent = '[ERROR ' + label + ']: ' + msg;
+        try { alert('ERROR ' + label + ': ' + msg); } catch (e) {}
+      }
+      window.addEventListener('error', (ev) => reportFatal('JS', ev.message || ev.error));
+      window.addEventListener('unhandledrejection', (ev) => reportFatal('PROMISE', ev.reason));
 
       const STORAGE_KEY = 'bufa_dnp_idcard_v1';
 
@@ -2051,40 +2066,44 @@
         const mode = state.pdfMode || 'b4_card';
         showToast(`Menyiapkan ${playersList.length} ID Card B4...`);
 
-        const cardUrls = [];
-        for (let i = 0; i < playersList.length; i++) {
-          cardUrls.push(await renderIdCardToDataURL(playersList[i]));
-        }
+        try {
+          const cardUrls = [];
+          for (let i = 0; i < playersList.length; i++) {
+            cardUrls.push(await renderIdCardToDataURL(playersList[i]));
+          }
 
-        if (mode === 'b4_card') {
-          await openExportSuite({
-            title: `ID Card B4 Satuan (${playersList.length} Kartu)`,
-            subtitle: 'Ukuran presisi casing plastik ID Card B4 Indonesia: 105 × 150 mm.',
-            filenameBase: `IDCard_B4_${fileLabel}`,
-            pageWidthMm: 105,
-            pageHeightMm: 150,
-            pageDataUrls: cardUrls
-          });
-        } else if (mode === 'b4_sheet') {
-          const sheets = await composeGridSheet(cardUrls, 250, 353, 105, 150);
-          await openExportSuite({
-            title: `Lembar Cetak Kertas ISO B4 (${sheets.length} Halaman)`,
-            subtitle: 'Kertas ISO B4 (250 × 353 mm) isi 4 ID Card B4 per lembar lengkap garis potong.',
-            filenameBase: `Lembar_ISO_B4_${fileLabel}`,
-            pageWidthMm: 250,
-            pageHeightMm: 353,
-            pageDataUrls: sheets
-          });
-        } else {
-          const sheets = await composeGridSheet(cardUrls, 210, 297, 94, 134);
-          await openExportSuite({
-            title: `Lembar Cetak Kertas A4 (${sheets.length} Halaman)`,
-            subtitle: 'Kertas A4 (210 × 297 mm) isi 4 ID Card per lembar lengkap garis potong.',
-            filenameBase: `Lembar_A4_${fileLabel}`,
-            pageWidthMm: 210,
-            pageHeightMm: 297,
-            pageDataUrls: sheets
-          });
+          if (mode === 'b4_card') {
+            await openExportSuite({
+              title: `ID Card B4 Satuan (${playersList.length} Kartu)`,
+              subtitle: 'Ukuran presisi casing plastik ID Card B4 Indonesia: 105 × 150 mm.',
+              filenameBase: `IDCard_B4_${fileLabel}`,
+              pageWidthMm: 105,
+              pageHeightMm: 150,
+              pageDataUrls: cardUrls
+            });
+          } else if (mode === 'b4_sheet') {
+            const sheets = await composeGridSheet(cardUrls, 250, 353, 105, 150);
+            await openExportSuite({
+              title: `Lembar Cetak Kertas ISO B4 (${sheets.length} Halaman)`,
+              subtitle: 'Kertas ISO B4 (250 × 353 mm) isi 4 ID Card B4 per lembar lengkap garis potong.',
+              filenameBase: `Lembar_ISO_B4_${fileLabel}`,
+              pageWidthMm: 250,
+              pageHeightMm: 353,
+              pageDataUrls: sheets
+            });
+          } else {
+            const sheets = await composeGridSheet(cardUrls, 210, 297, 94, 134);
+            await openExportSuite({
+              title: `Lembar Cetak Kertas A4 (${sheets.length} Halaman)`,
+              subtitle: 'Kertas A4 (210 × 297 mm) isi 4 ID Card per lembar lengkap garis potong.',
+              filenameBase: `Lembar_A4_${fileLabel}`,
+              pageWidthMm: 210,
+              pageHeightMm: 297,
+              pageDataUrls: sheets
+            });
+          }
+        } catch (err) {
+          reportFatal('PDF B4', err);
         }
       }
 
@@ -2375,19 +2394,23 @@
           showToast('Tidak ada data peserta pada filter DNP saat ini.', 'warn');
           return;
         }
-        showToast('Menyusun PDF DSP + Foto KIA (DUFA Cup II)...');
-        const dspPages = await renderDspWithKiaPages(list);
-        const fTeam = document.getElementById('filterTeam').value;
-        const safeTeam = (fTeam === 'ALL' ? 'Badung_United' : fTeam).replace(/[^a-zA-Z0-9]+/g, '_');
+        try {
+          showToast('Menyusun PDF DSP + Foto KIA (DUFA Cup II)...');
+          const dspPages = await renderDspWithKiaPages(list);
+          const fTeam = document.getElementById('filterTeam').value;
+          const safeTeam = (fTeam === 'ALL' ? 'Badung_United' : fTeam).replace(/[^a-zA-Z0-9]+/g, '_');
 
-        await openExportSuite({
-          title: `PDF DSP & Foto KIA — DUFA Cup II (${dspPages.length} Hal A4)`,
-          subtitle: 'Kop Denpasar United Football Academy Cup II • Profil + Foto + Foto KIA langsung di bawahnya.',
-          filenameBase: `DSP_KIA_DUFA_Cup_II_${safeTeam}`,
-          pageWidthMm: 210,
-          pageHeightMm: 297,
-          pageDataUrls: dspPages
-        });
+          await openExportSuite({
+            title: `PDF DSP & Foto KIA — DUFA Cup II (${dspPages.length} Hal A4)`,
+            subtitle: 'Kop Denpasar United Football Academy Cup II • Profil + Foto + Foto KIA langsung di bawahnya.',
+            filenameBase: `DSP_KIA_DUFA_Cup_II_${safeTeam}`,
+            pageWidthMm: 210,
+            pageHeightMm: 297,
+            pageDataUrls: dspPages
+          });
+        } catch (err) {
+          reportFatal('PDF DSP', err);
+        }
       }
 
       // ============================================================
