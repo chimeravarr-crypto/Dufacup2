@@ -1,0 +1,2855 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNP Foto &amp; ID Card B4 Generator — Badung United &amp; DUFA Cup II</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap');
+
+    :root {
+      --bu-red: #C8102E;
+      --bu-red-dark: #8B091D;
+      --bu-black: #0B0B0F;
+      --bu-panel: #14141B;
+      --bu-gold: #D4AF37;
+      --bu-gold-light: #F7DF88;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090D;
+      color: #F3F4F6;
+      min-height: 100vh;
+    }
+
+    .font-sport {
+      font-family: 'Oswald', 'Inter', sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #FCE79C 0%, #D4AF37 50%, #A67C1E 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.35);
+    }
+
+    .carbon-bg {
+      background-color: #0D0D12;
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 2px,
+          transparent 2px,
+          transparent 8px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(200, 16, 46, 0.04) 0px,
+          rgba(200, 16, 46, 0.04) 2px,
+          transparent 2px,
+          transparent 10px
+        );
+    }
+
+    /* Live Preview ID Card B4 exact aspect ratio 105:150 = 7:10 */
+    .id-card-b4 {
+      aspect-ratio: 105 / 150;
+      width: 100%;
+      max-width: 340px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      background: #0B0B10;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.75),
+        0 0 0 2px #D4AF37,
+        0 0 28px rgba(200, 16, 46, 0.28);
+    }
+
+    .id-card-stripe-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 36%;
+      background: linear-gradient(155deg, #C8102E 0%, #7F091C 58%, #0B0B10 58.5%);
+      pointer-events: none;
+    }
+
+    .id-card-gold-slash {
+      position: absolute;
+      top: 29.5%;
+      left: -10%;
+      width: 120%;
+      height: 6px;
+      background: linear-gradient(90deg, #9A7319, #FCE79C, #D4AF37, #8A6414);
+      transform: rotate(-10.5deg);
+      pointer-events: none;
+      box-shadow: 0 2px 10px rgba(212, 175, 55, 0.55);
+    }
+
+    .id-card-gold-slash-thin {
+      position: absolute;
+      top: 31.8%;
+      left: -10%;
+      width: 120%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #F7DF88, transparent);
+      transform: rotate(-10.5deg);
+      pointer-events: none;
+    }
+
+    .photo-ring {
+      background: linear-gradient(145deg, #FCE79C, #D4AF37 40%, #C8102E 85%, #F5D061);
+      padding: 3.5px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65), 0 0 18px rgba(212, 175, 55, 0.3);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #C8102E 0%, #8E0B20 100%);
+      color: #FFFFFF;
+      border-color: rgba(247, 223, 136, 0.55);
+      box-shadow: 0 4px 16px rgba(200, 16, 46, 0.35);
+    }
+
+    .dnp-view-btn.active {
+      background: #C8102E;
+      color: #FFFFFF;
+      border-color: rgba(247, 223, 136, 0.5);
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #101016; }
+    ::-webkit-scrollbar-thumb { background: #2D2D3A; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #C8102E; }
+
+    /* Dedicated Print Sheet Container for reliable Save as PDF on all devices */
+    #printSheetContainer { display: none; }
+    @media print {
+      body { background: #FFFFFF !important; margin: 0 !important; padding: 0 !important; }
+      #appShell, #confirmModal, #exportModal, #toast { display: none !important; }
+      #printSheetContainer {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .print-page {
+        page-break-after: always;
+        break-after: page;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-page img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+  <style id="dynamicPageStyle"></style>
+</head>
+<body class="antialiased selection:bg-red-700 selection:text-white">
+
+  <div id="appShell">
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-40 border-b border-amber-500/20 bg-[#0B0B10]/95 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-700 via-red-900 to-black border border-amber-400/60 flex items-center justify-center shadow-lg shrink-0">
+            <svg viewBox="0 0 64 64" class="w-7 h-7" aria-hidden="true">
+              <path d="M32 4 L56 13 V31 C56 46 45 55 32 60 C19 55 8 46 8 31 V13 Z" fill="#111118" stroke="#D4AF37" stroke-width="3.5"/>
+              <path d="M32 8 L52 15.5 V31 C52 43 43 51 32 55.5 Z" fill="#C8102E"/>
+              <circle cx="32" cy="31" r="10" fill="none" stroke="#F7DF88" stroke-width="2.5"/>
+              <text x="32" y="35.5" text-anchor="middle" fill="#FFFFFF" font-family="Oswald, sans-serif" font-size="13" font-weight="700">BU</text>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-sport text-lg sm:text-xl font-bold tracking-wide text-white uppercase leading-none">
+                BADUNG UNITED <span class="gold-gradient-text">DNP FOTO &amp; ID CARD B4</span>
+              </h1>
+            </div>
+            <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5">
+              Daftar Nama Pemain Berfoto (Regulasi Grassroot) &amp; Cetak Kartu Peserta B4
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Stats Pill -->
+        <div class="flex items-center gap-2 text-xs">
+          <div class="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-zinc-400">Total DNP:</span>
+            <strong id="headerTotalCount" class="text-amber-300 font-bold">0</strong>
+          </div>
+          <button id="btnQuickBatchPdf" type="button" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-black font-bold flex items-center gap-1.5 transition shadow-md">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Download Semua B4</span>
+            <span class="sm:hidden">PDF B4</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto">
+        <button type="button" data-tab="input" class="tab-btn active shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-zinc-800 text-zinc-300 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="id-card" class="w-4 h-4"></i> Input &amp; Preview ID Card
+        </button>
+        <button type="button" data-tab="dnp" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-zinc-800 text-zinc-300 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="users" class="w-4 h-4"></i> DNP Foto Pemain
+          <span id="tabDnpBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-400/20 text-amber-300 font-bold">0</span>
+        </button>
+        <button type="button" data-tab="rules" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-zinc-800 text-zinc-300 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> Regulasi &amp; Sponsor
+        </button>
+        <button type="button" data-tab="sync" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-zinc-800 text-zinc-300 hover:text-white flex items-center gap-2 transition">
+          <i data-lucide="sheet" class="w-4 h-4"></i> Koneksi Google Sheets
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+      <!-- TAB 1: INPUT PESERTA & LIVE PREVIEW ID CARD -->
+      <section id="view-input" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Form Input Peserta -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-[#13131A] rounded-2xl gold-border p-5 sm:p-6 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-zinc-800/80">
+              <div>
+                <h2 id="formHeading" class="font-sport text-xl font-bold text-white uppercase tracking-wide flex items-center gap-2">
+                  <span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-red-500 to-amber-400 inline-block"></span>
+                  Formulir Pendaftaran Peserta (DNP)
+                </h2>
+                <p class="text-xs text-zinc-400 mt-1">Isi data &amp; upload foto — kartu ID Card B4 dan Album Foto DNP langsung terbentuk otomatis.</p>
+              </div>
+              <span id="editModeBadge" class="hidden px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold">
+                Mode Edit Peserta
+              </span>
+            </div>
+
+            <form id="playerForm" class="space-y-4">
+              <input type="hidden" id="editingId" value="" />
+
+              <!-- Row 1: Nama Team & Kategori Usia -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="inputTeam" class="block text-xs font-semibold text-amber-300/90 uppercase tracking-wider mb-1.5">
+                    Nama Team / SSB <span class="text-red-500">*</span>
+                  </label>
+                  <input id="inputTeam" type="text" value="Badung United" placeholder="Contoh: Badung United" required
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 outline-none text-sm text-white placeholder-zinc-500 transition" />
+                </div>
+
+                <div>
+                  <label for="inputKU" class="block text-xs font-semibold text-amber-300/90 uppercase tracking-wider mb-1.5">
+                    Kategori Usia (KU) <span class="text-red-500">*</span>
+                  </label>
+                  <select id="inputKU"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 outline-none text-sm text-white transition">
+                    <option value="KU-8">KU-8 (Kelahiran 2019 atau lebih muda)</option>
+                    <option value="KU-10">KU-10 (Kelahiran 2017 atau lebih muda)</option>
+                    <option value="KU-12" selected>KU-12 (Kelahiran 2015 atau lebih muda)</option>
+                    <option value="KU-14">KU-14 (Kelahiran 2013 atau lebih muda)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Row 2: Nama Peserta & Nomor Punggung -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="sm:col-span-2">
+                  <label for="inputName" class="block text-xs font-semibold text-amber-300/90 uppercase tracking-wider mb-1.5">
+                    Nama Lengkap Peserta <span class="text-red-500">*</span>
+                  </label>
+                  <input id="inputName" type="text" placeholder="Contoh: I Putu Adi Pranata" required
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 outline-none text-sm text-white placeholder-zinc-500 transition" />
+                </div>
+
+                <div>
+                  <label for="inputNumber" class="block text-xs font-semibold text-amber-300/90 uppercase tracking-wider mb-1.5">
+                    Nomor Punggung <span class="text-red-500">*</span>
+                  </label>
+                  <input id="inputNumber" type="number" min="1" max="99" placeholder="1–99" required
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 outline-none text-sm text-white font-bold placeholder-zinc-500 transition" />
+                  <p id="numberWarning" class="hidden text-[11px] text-red-400 mt-1 flex items-center gap-1">
+                    <i data-lucide="alert-triangle" class="w-3 h-3"></i> Nomor sudah dipakai di tim &amp; KU ini!
+                  </p>
+                </div>
+              </div>
+
+              <!-- Row 3: Posisi/Peran & Tanggal Lahir -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="inputPosition" class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+                    Posisi / Peran
+                  </label>
+                  <select id="inputPosition"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 focus:border-amber-400 outline-none text-sm text-white transition">
+                    <option value="Pemain">Pemain</option>
+                    <option value="Penyerang (Striker)">Penyerang (Striker)</option>
+                    <option value="Gelandang (Midfielder)">Gelandang (Midfielder)</option>
+                    <option value="Bek (Defender)">Bek (Defender)</option>
+                    <option value="Penjaga Gawang (Kiper)">Penjaga Gawang (Kiper)</option>
+                    <option value="Kapten Tim">Kapten Tim</option>
+                    <option value="Pelatih / Ofisial">Pelatih / Ofisial</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="inputBirthDate" class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+                    Tanggal Lahir (DSP &amp; Validasi KU)
+                  </label>
+                  <input id="inputBirthDate" type="date"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 focus:border-amber-400 outline-none text-sm text-white placeholder-zinc-500 transition" />
+                  <p id="ageRuleStatus" class="text-[11px] text-zinc-400 mt-1">Batas KU-12 (2027): lahir tahun 2015 atau lebih muda.</p>
+                </div>
+              </div>
+
+              <!-- Row 3b: NISN/KIA & Tahun Lahir -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="inputNisnKia" class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+                    NISN / No. KIA (Untuk PDF DSP)
+                  </label>
+                  <input id="inputNisnKia" type="text" placeholder="Contoh: 0123456789"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 focus:border-amber-400 outline-none text-sm text-white placeholder-zinc-500 transition" />
+                </div>
+
+                <div>
+                  <label for="inputBirthYear" class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
+                    Tahun Lahir (Otomatis / Manual)
+                  </label>
+                  <input id="inputBirthYear" type="number" min="1960" max="2025" placeholder="Contoh: 2015"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 focus:border-amber-400 outline-none text-sm text-white placeholder-zinc-500 transition" />
+                </div>
+              </div>
+
+              <!-- Row 4: Upload Foto Peserta -->
+              <div>
+                <label class="block text-xs font-semibold text-amber-300/90 uppercase tracking-wider mb-1.5">
+                  Upload Foto Peserta (Close-Up / Jersey — Wajib untuk DNP &amp; ID Card)
+                </label>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3.5 rounded-xl bg-[#0B0B10] border border-dashed border-amber-500/40 hover:border-amber-400 transition">
+                  <div id="photoThumbBox" class="w-16 h-20 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-center overflow-hidden shrink-0 mx-auto sm:mx-0">
+                    <i data-lucide="user-round" class="w-7 h-7 text-zinc-600"></i>
+                  </div>
+                  <div class="flex-1 text-center sm:text-left">
+                    <input id="inputPhoto" type="file" accept="image/*" class="hidden" />
+                    <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                      <button id="btnTriggerPhoto" type="button" class="px-3.5 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="camera" class="w-3.5 h-3.5"></i> Pilih / Ambil Foto
+                      </button>
+                      <button id="btnClearPhoto" type="button" class="hidden px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition">
+                        Hapus Foto
+                      </button>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 mt-1.5">Format JPG/PNG/WebP. Foto otomatis di-crop 3:4 &amp; tampil di ID Card B4 maupun PDF DSP.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 4b: Upload Foto KIA (Khusus PDF DSP) -->
+              <div>
+                <label class="block text-xs font-semibold text-amber-300/90 uppercase tracking-wider mb-1.5">
+                  Upload Foto KIA / Identitas Anak (Tampil di Bawah Profil &amp; Foto pada PDF DSP)
+                </label>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-3.5 rounded-xl bg-[#0B0B10] border border-dashed border-sky-500/40 hover:border-sky-400 transition">
+                  <div id="kiaThumbBox" class="w-24 h-16 rounded-lg bg-zinc-900 border border-zinc-700 flex items-center justify-center overflow-hidden shrink-0 mx-auto sm:mx-0">
+                    <i data-lucide="id-card" class="w-6 h-6 text-zinc-600"></i>
+                  </div>
+                  <div class="flex-1 text-center sm:text-left">
+                    <input id="inputKiaPhoto" type="file" accept="image/*" class="hidden" />
+                    <div class="flex flex-wrap justify-center sm:justify-start gap-2">
+                      <button id="btnTriggerKia" type="button" class="px-3.5 py-2 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Pilih / Foto KIA
+                      </button>
+                      <button id="btnClearKia" type="button" class="hidden px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium transition">
+                        Hapus KIA
+                      </button>
+                    </div>
+                    <p class="text-[11px] text-zinc-400 mt-1.5">Tidak ditampilkan di ID Card B4 — khusus dicetak tepat di bawah foto &amp; biodata pemain pada PDF DSP.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="pt-3 flex flex-wrap items-center gap-3 border-t border-zinc-800/80">
+                <button id="btnSaveDnp" type="submit" class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-gradient-to-r from-[#C8102E] to-[#940B21] hover:from-red-600 hover:to-red-800 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-red-900/30 transition">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  <span id="btnSaveText">Simpan ke DNP</span>
+                </button>
+
+                <button id="btnDownloadSinglePdf" type="button" class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-gradient-to-r from-[#E5C158] via-[#D4AF37] to-[#B08922] hover:brightness-110 text-black font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-900/20 transition">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  Download / Cetak PDF B4
+                </button>
+
+                <button id="btnResetForm" type="button" class="px-4 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold transition">
+                  Reset
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Pengaturan Event & Logo Cepat -->
+          <div class="bg-[#13131A] rounded-2xl border border-zinc-800 p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Kustomisasi Kartu Turnamen &amp; Format B4
+              </h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="cfgEventName" class="block text-[11px] text-zinc-400 mb-1">Judul Turnamen di Kartu &amp; DNP</label>
+                <input id="cfgEventName" type="text" value="DENPASAR UNITED FOOTBALL ACADEMY CUP II"
+                  class="w-full px-3 py-2 rounded-lg bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none" />
+              </div>
+              <div>
+                <label for="cfgPdfMode" class="block text-[11px] text-zinc-400 mb-1">Ukuran Kertas PDF B4</label>
+                <select id="cfgPdfMode"
+                  class="w-full px-3 py-2 rounded-lg bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none">
+                  <option value="b4_card">ID Card B4 Satuan (105 × 150 mm)</option>
+                  <option value="b4_sheet">Lembar Kertas ISO B4 (250 × 353 mm • 4 Kartu)</option>
+                  <option value="a4_sheet">Lembar Kertas A4 (210 × 297 mm • 4 Kartu)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Logo Tim / Turnamen (Opsional)</label>
+                <input id="inputClubLogo" type="file" accept="image/*" class="hidden" />
+                <div class="flex gap-1.5">
+                  <button id="btnUploadLogo" type="button" class="flex-1 px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 font-medium flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Upload Logo
+                  </button>
+                  <button id="btnResetLogo" type="button" class="hidden px-2.5 py-2 rounded-lg bg-red-950/60 hover:bg-red-900/60 text-red-300 text-xs transition" title="Kembali ke logo default">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 pt-3 border-t border-zinc-800/80">
+              <div>
+                <label for="cfgTeamCity" class="block text-[11px] text-zinc-400 mb-1">Kota / Kab (Header PDF DSP)</label>
+                <input id="cfgTeamCity" type="text" value="Denpasar" placeholder="Contoh: Denpasar"
+                  class="w-full px-3 py-2 rounded-lg bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none" />
+              </div>
+              <div>
+                <label for="cfgTeamProv" class="block text-[11px] text-zinc-400 mb-1">Provinsi (Header PDF DSP)</label>
+                <input id="cfgTeamProv" type="text" value="Bali" placeholder="Contoh: Bali"
+                  class="w-full px-3 py-2 rounded-lg bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: LIVE PREVIEW ID CARD B4 -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div class="w-full bg-[#13131A] rounded-2xl gold-border p-5 flex flex-col items-center shadow-2xl">
+            <div class="w-full flex items-center justify-between mb-4">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Live Preview ID Card (B4)
+              </span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-300">
+                105 × 150 mm
+              </span>
+            </div>
+
+            <!-- ACTUAL VISUAL ID CARD PREVIEW -->
+            <div id="liveIdCard" class="id-card-b4 carbon-bg flex flex-col justify-between select-none">
+              <div class="id-card-stripe-top"></div>
+              <div class="id-card-gold-slash"></div>
+              <div class="id-card-gold-slash-thin"></div>
+
+              <div class="relative z-10 pt-2.5 flex justify-center">
+                <div class="w-12 h-2.5 rounded-full bg-[#09090D] border border-amber-400/50 shadow-inner"></div>
+              </div>
+
+              <div class="relative z-10 px-4 pt-1 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div id="cardLogoWrap" class="w-10 h-10 rounded-lg bg-black/75 border border-amber-400/70 p-1 flex items-center justify-center shrink-0 shadow-md">
+                    <svg viewBox="0 0 64 64" class="w-full h-full">
+                      <path d="M32 4 L56 13 V31 C56 46 45 55 32 60 C19 55 8 46 8 31 V13 Z" fill="#0B0B10" stroke="#D4AF37" stroke-width="3.5"/>
+                      <path d="M32 8 L52 15.5 V31 C52 43 43 51 32 55.5 Z" fill="#C8102E"/>
+                      <circle cx="32" cy="31" r="10" fill="none" stroke="#F7DF88" stroke-width="2.5"/>
+                      <text x="32" y="35.5" text-anchor="middle" fill="#FFFFFF" font-family="Oswald, sans-serif" font-size="13" font-weight="700">BU</text>
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div id="prevEventName" class="font-sport text-[13px] font-bold text-amber-300 uppercase tracking-wider truncate leading-tight">
+                      DUFA CUP II • 2027
+                    </div>
+                    <div class="text-[9px] text-white/90 font-semibold uppercase tracking-widest">
+                      OFFICIAL PLAYER PASS
+                    </div>
+                  </div>
+                </div>
+
+                <div id="prevKU" class="shrink-0 px-2.5 py-1 rounded-md bg-black/80 border border-amber-400 text-amber-300 font-sport text-xs font-bold tracking-wider shadow">
+                  KU-12
+                </div>
+              </div>
+
+              <div class="relative z-10 px-5 pt-2 flex items-center justify-center">
+                <div class="relative">
+                  <div class="photo-ring w-32 h-40 rounded-2xl overflow-hidden">
+                    <div id="prevPhotoBox" class="w-full h-full rounded-[13px] bg-gradient-to-b from-zinc-800 to-zinc-950 flex flex-col items-center justify-center overflow-hidden">
+                      <i data-lucide="user-round" class="w-12 h-12 text-zinc-600"></i>
+                      <span class="text-[9px] text-zinc-500 mt-1 uppercase tracking-wider">Foto Peserta</span>
+                    </div>
+                  </div>
+
+                  <div class="absolute -right-5 -bottom-2.5 w-14 h-14 rounded-xl bg-gradient-to-br from-[#C8102E] via-[#8E0B20] to-[#1A0509] border-2 border-[#F5D061] flex flex-col items-center justify-center shadow-xl">
+                    <span class="text-[7px] text-amber-200 uppercase tracking-widest leading-none">NO</span>
+                    <span id="prevNumber" class="font-sport text-2xl font-bold text-white leading-none mt-0.5">10</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="relative z-10 px-4 pt-3 text-center">
+                <div id="prevName" class="font-sport text-xl font-bold text-white uppercase tracking-wide leading-tight truncate">
+                  NAMA PESERTA
+                </div>
+                <div class="mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-gradient-to-r from-red-900/90 via-red-700/90 to-red-900/90 border border-amber-400/50">
+                  <span id="prevTeam" class="text-[11px] font-extrabold text-amber-200 uppercase tracking-wider">
+                    BADUNG UNITED
+                  </span>
+                </div>
+                <div class="mt-1.5 flex items-center justify-center gap-2 text-[10px] text-zinc-300 font-medium">
+                  <span id="prevPosition" class="uppercase tracking-wider">PEMAIN</span>
+                  <span class="text-amber-400">•</span>
+                  <span id="prevCode" class="font-mono text-amber-300/90">ID: BU-KU12-010</span>
+                </div>
+              </div>
+
+              <div class="relative z-10 mt-2 bg-gradient-to-t from-black via-black/95 to-transparent pt-2 pb-2.5 px-3 border-t border-amber-500/30">
+                <div class="text-[7px] text-center text-amber-400/80 uppercase tracking-[0.2em] font-semibold mb-1">
+                  SUPPORTED BY OFFICIAL SPONSORS
+                </div>
+                <div id="prevSponsorStrip" class="flex flex-wrap items-center justify-center gap-1.5 min-h-[18px]"></div>
+                <div class="mt-1.5 pt-1 border-t border-zinc-800/80 flex items-center justify-between text-[7px] text-zinc-400">
+                  <span>YAYASAN CAHAYA BALI INTERNUSA MANDIRI</span>
+                  <span class="text-amber-400 font-bold">VERIFIED DNP</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-zinc-400 text-center mt-4 leading-relaxed">
+              Klik <strong class="text-amber-300">Download / Cetak PDF B4</strong> untuk membuka panel ekspor — tersedia simpan <strong>PDF</strong>, <strong>Cetak / Save as PDF</strong>, dan <strong>Gambar HD</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DAFTAR NAMA PEMAIN (DNP FOTO & TABEL) -->
+      <section id="view-dnp" class="tab-view hidden space-y-5">
+        <!-- Quota & Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-[#13131A] rounded-2xl border border-zinc-800 p-4">
+            <div class="text-xs text-zinc-400">Total Peserta Terdaftar</div>
+            <div id="statTotal" class="font-sport text-3xl font-bold text-white mt-1">0</div>
+            <div class="text-[11px] text-amber-300 mt-0.5">Terhubung ke DNP</div>
+          </div>
+          <div class="bg-[#13131A] rounded-2xl border border-zinc-800 p-4">
+            <div class="text-xs text-zinc-400">Kuota Pemain (Filter Aktif)</div>
+            <div id="statPlayers" class="font-sport text-3xl font-bold text-red-400 mt-1">0 / 15</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">Regulasi maks. 15 pemain/tim</div>
+          </div>
+          <div class="bg-[#13131A] rounded-2xl border border-zinc-800 p-4">
+            <div class="text-xs text-zinc-400">Pelatih &amp; Ofisial</div>
+            <div id="statOfficials" class="font-sport text-3xl font-bold text-amber-300 mt-1">0 / 3</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">Regulasi maks. 3 ofisial/tim</div>
+          </div>
+          <div class="bg-[#13131A] rounded-2xl border border-zinc-800 p-4">
+            <div class="text-xs text-zinc-400">Lolos Verifikasi Screening</div>
+            <div id="statVerified" class="font-sport text-3xl font-bold text-emerald-400 mt-1">0</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">Akta / KK / KIA tercek</div>
+          </div>
+        </div>
+
+        <!-- Toolbar & Filters -->
+        <div class="bg-[#13131A] rounded-2xl gold-border p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 flex-1">
+              <div class="relative flex-1 min-w-[180px] max-w-xs">
+                <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="filterSearch" type="text" placeholder="Cari nama / no punggung..."
+                  class="w-full pl-9 pr-3 py-2 rounded-xl bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none" />
+              </div>
+              <select id="filterTeam" class="px-3 py-2 rounded-xl bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none">
+                <option value="ALL">Semua Tim</option>
+              </select>
+              <select id="filterKU" class="px-3 py-2 rounded-xl bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none">
+                <option value="ALL">Semua KU</option>
+                <option value="KU-8">KU-8</option>
+                <option value="KU-10">KU-10</option>
+                <option value="KU-12">KU-12</option>
+                <option value="KU-14">KU-14</option>
+              </select>
+
+              <!-- View Toggle: Album Foto DNP vs Tabel DNP -->
+              <div class="inline-flex rounded-xl bg-[#0B0B10] border border-zinc-700 p-0.5">
+                <button id="btnViewPhotoDnp" type="button" class="dnp-view-btn active px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition">
+                  <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Album Foto DNP
+                </button>
+                <button id="btnViewTableDnp" type="button" class="dnp-view-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-zinc-300 flex items-center gap-1 transition">
+                  <i data-lucide="list" class="w-3.5 h-3.5"></i> Tabel
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnDownloadDnpPdf" type="button" class="px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print DSP + KIA (PDF A4)
+              </button>
+              <button id="btnDownloadAllCardsPdf" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:brightness-110 text-black text-xs font-extrabold flex items-center gap-1.5 transition">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i> Download Semua ID Card B4
+              </button>
+              <button id="btnExportCsv" type="button" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="table" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+              <input id="inputImportJson" type="file" accept=".json,.csv" class="hidden" />
+              <button id="btnImportCsv" type="button" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- ALBUM FOTO DNP VIEW (FORMAT REGULASI BADUNG UNITED GRASSROOT) -->
+          <div id="dnpPhotoGridWrap" class="space-y-4">
+            <div class="flex items-center justify-between text-xs text-zinc-400 px-1">
+              <span>Format <strong class="text-amber-300">Album Foto DNP Resmi Badung United Grassroot</strong> (maks. 15 Pemain + 3 Ofisial) — foto langsung tercetak di PDF DNP.</span>
+            </div>
+            <div id="dnpPhotoGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- TABLE DNP VIEW -->
+          <div id="dnpTableWrap" class="hidden overflow-x-auto rounded-xl border border-zinc-800">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#0B0B10] text-[11px] uppercase tracking-wider text-amber-300 border-b border-zinc-800">
+                  <th class="py-3 px-3">No</th>
+                  <th class="py-3 px-3">Foto &amp; Peserta</th>
+                  <th class="py-3 px-3">Tim &amp; KU</th>
+                  <th class="py-3 px-3 text-center">No. Punggung</th>
+                  <th class="py-3 px-3">Posisi / Thn Lahir</th>
+                  <th class="py-3 px-3 text-center">Screening</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="dnpTableBody" class="divide-y divide-zinc-800/70 text-xs">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: REGULASI & SPONSOR -->
+      <section id="view-rules" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-[#13131A] rounded-2xl gold-border p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-zinc-800">
+            <i data-lucide="shield-check" class="w-5 h-5 text-red-500"></i>
+            <h2 class="font-sport text-lg font-bold text-white uppercase tracking-wide">
+              Regulasi Resmi Badung United &amp; DUFA Cup II
+            </h2>
+          </div>
+
+          <div class="space-y-3 text-xs text-zinc-300 leading-relaxed">
+            <div class="p-3.5 rounded-xl bg-[#0B0B10] border border-zinc-800">
+              <div class="font-bold text-amber-300 mb-1.5 uppercase tracking-wider">1. Batas Kategori Usia (Pelaksanaan 2027)</div>
+              <ul class="space-y-1 text-zinc-300">
+                <li>• <strong>KU-8 (Kuota 16 Tim):</strong> Kelahiran tahun <strong>2019</strong> atau lebih muda.</li>
+                <li>• <strong>KU-10 (Kuota 16 Tim):</strong> Kelahiran tahun <strong>2017</strong> atau lebih muda.</li>
+                <li>• <strong>KU-12 (Kuota 16 Tim):</strong> Kelahiran tahun <strong>2015</strong> atau lebih muda.</li>
+                <li>• <strong>KU-14 (Kuota 16 Tim):</strong> Kelahiran tahun <strong>2013</strong> atau lebih muda.</li>
+              </ul>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-[#0B0B10] border border-zinc-800">
+              <div class="font-bold text-amber-300 mb-1.5 uppercase tracking-wider">2. Kuota DNP Foto &amp; Nomor Punggung</div>
+              <ul class="space-y-1 text-zinc-300">
+                <li>• Setiap tim terdaftar resmi sebagai SSB / Akademi Sepak Bola dengan <strong>Album Foto DNP</strong> (15 pemain + 3 ofisial).</li>
+                <li>• Wajib melampirkan foto wajah terbaru setiap pemain dan ofisial pada lembar DNP &amp; ID Card B4.</li>
+                <li>• Wajib mengenakan jersey bernomor punggung permanen (1–99) yang unik, <em>shin guard</em>, dan sepatu sepak bola.</li>
+              </ul>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-[#0B0B10] border border-zinc-800">
+              <div class="font-bold text-amber-300 mb-1.5 uppercase tracking-wider">3. Dokumen Verifikasi (Screening)</div>
+              <p class="text-zinc-300">
+                Saat sesi <em>screening</em>, manajer tim wajib menyerahkan DNP Foto resmi beserta asli &amp; fotokopi:
+                <strong>Akta Kelahiran</strong>, <strong>Kartu Keluarga (KK)</strong>, serta <strong>KIA / Kartu Pelajar</strong>.
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-red-950/30 border border-red-900/50 text-[11px] text-zinc-300">
+              <strong class="text-white">Kontak Akademi &amp; Panitia:</strong><br/>
+              • Badung United (Yayasan Cahaya Bali Internusa Mandiri): <span class="text-amber-300">0831-5958-2484</span><br/>
+              • DUFA Cup II (Sekretariat Jl. Prof. Moh. Yamin No. 14, Denpasar): <span class="text-amber-300">Yuan Priana (+62 819-3651-8445)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-[#13131A] rounded-2xl gold-border p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-zinc-800">
+            <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
+            <h2 class="font-sport text-lg font-bold text-white uppercase tracking-wide">
+              Sponsor Resmi (Tampil di Footer ID Card)
+            </h2>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="inputSponsorName" type="text" placeholder="Nama Sponsor (mis. Isotonik Bali / UMKM)"
+              class="flex-1 px-3 py-2 rounded-xl bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none" />
+            <select id="inputSponsorTier" class="px-3 py-2 rounded-xl bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none">
+              <option value="Gold">Gold (Rp 5 Jt)</option>
+              <option value="Silver">Silver (Rp 3 Jt)</option>
+              <option value="Bronze">Bronze (Rp 1,5 Jt)</option>
+              <option value="Pendukung">Pendukung / UKM</option>
+            </select>
+            <button id="btnAddSponsor" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition">
+              + Tambah
+            </button>
+          </div>
+
+          <div id="sponsorList" class="space-y-2"></div>
+
+          <div class="p-3.5 rounded-xl bg-[#0B0B10] border border-zinc-800 space-y-2 text-xs">
+            <div class="font-bold text-amber-300 uppercase tracking-wider">Paket Sponsorship DUFA Cup II (Target 64 Tim)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-zinc-300">
+              <div class="p-2 rounded-lg bg-zinc-900/90 border border-amber-500/30">
+                <strong class="text-amber-300">Gold — Rp 5.000.000</strong><br/>Logo utama baliho/backdrop/jersey panitia, booth eksklusif 3 hari, MC mention, serah piala.
+              </div>
+              <div class="p-2 rounded-lg bg-zinc-900/90 border border-zinc-700">
+                <strong class="text-zinc-200">Silver — Rp 3.000.000</strong><br/>Logo sedang di baliho/banner, booth 3 hari, MC mention &amp; apresiasi medsos.
+              </div>
+              <div class="p-2 rounded-lg bg-zinc-900/90 border border-orange-800/40">
+                <strong class="text-orange-300">Bronze — Rp 1.500.000</strong><br/>Logo di backdrop/banner lapangan, MC mention, daftar mitra medsos.
+              </div>
+              <div class="p-2 rounded-lg bg-zinc-900/90 border border-red-900/40">
+                <strong class="text-red-300">UKM / Barter — Rp 500rb–1 Jt</strong><br/>Barter minuman isotonik anak, jersey panitia, percetakan banner/baliho, atau P3K.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: KONEKSI GOOGLE SHEETS (SYNC DNP) -->
+      <section id="view-sync" class="tab-view hidden max-w-4xl mx-auto space-y-5">
+        <div class="bg-[#13131A] rounded-2xl gold-border p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-2 pb-3 border-b border-zinc-800">
+            <i data-lucide="sheet" class="w-5 h-5 text-emerald-400"></i>
+            <h2 class="font-sport text-lg font-bold text-white uppercase tracking-wide">
+              Sinkronisasi DNP ke Google Sheets (Apps Script)
+            </h2>
+          </div>
+
+          <p class="text-xs text-zinc-300 leading-relaxed">
+            Aplikasi ini menyimpan data DNP otomatis di perangkat Anda dan dapat diekspor ke <strong>CSV</strong> kapan saja.
+            Saat file HTML ini diunggah ke <strong>GitHub Pages</strong> untuk diisi pelatih/orang tua secara online,
+            tempelkan URL Web App <strong>Google Apps Script</strong> di bawah ini agar setiap peserta yang disimpan langsung masuk ke Google Sheet DNP Anda.
+          </p>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="inputSyncUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0B0B10] border border-zinc-700 text-xs text-white focus:border-amber-400 outline-none" />
+            <button id="btnSaveSyncUrl" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+              Simpan URL
+            </button>
+            <button id="btnSyncNow" type="button" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Kirim DNP ke Sheets
+            </button>
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-300">Kode Google Apps Script (Code.gs) Siap Tempel</span>
+              <button id="btnCopyGas" type="button" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-white font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Kode
+              </button>
+            </div>
+            <pre id="gasCodeBlock" class="p-4 rounded-xl bg-[#09090D] border border-zinc-800 text-[11px] text-emerald-300 overflow-x-auto leading-relaxed">function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('DNP_Peserta') || ss.insertSheet('DNP_Peserta');
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Waktu', 'Kode ID', 'Nama Tim', 'KU', 'Nama Peserta', 'No Punggung', 'Posisi', 'Tahun Lahir', 'Status Screening']);
+  }
+  var payload = JSON.parse(e.postData.contents);
+  var rows = Array.isArray(payload.players) ? payload.players : [payload];
+  rows.forEach(function(p) {
+    sheet.appendRow([
+      new Date(), p.code, p.team, p.ku, p.name, p.number, p.position, p.birthYear || '-', p.verified ? 'Lolos' : 'Belum'
+    ]);
+  });
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', count: rows.length }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- EXPORT & PRINT PDF MODAL (Guarantees PDF/Print/Image saving in any browser/mobile/preview) -->
+  <div id="exportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5">
+    <div class="bg-[#14141C] gold-border rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between gap-3 bg-[#0E0E14]">
+        <div>
+          <h3 id="exportModalTitle" class="font-sport text-lg font-bold text-white uppercase tracking-wide">
+            Siap Cetak / Download PDF
+          </h3>
+          <p id="exportModalSub" class="text-[11px] text-amber-300">Pilih metode simpan yang paling cocok di perangkat Anda.</p>
+        </div>
+        <button id="btnCloseExportModal" type="button" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Action Buttons Bar -->
+      <div class="px-5 py-3 bg-[#101017] border-b border-zinc-800 flex flex-wrap items-center gap-2">
+        <a id="btnDirectPdfDownload" href="#" download="BadungUnited.pdf" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#E5C158] via-[#D4AF37] to-[#B08922] hover:brightness-110 text-black font-extrabold text-xs flex items-center gap-1.5 transition">
+          <i data-lucide="file-down" class="w-4 h-4"></i> Download File PDF (.pdf)
+        </a>
+        <button id="btnBrowserPrintPdf" type="button" class="px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs flex items-center gap-1.5 transition">
+          <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Save as PDF (HP &amp; Laptop)
+        </button>
+        <a id="btnDirectImgDownload" href="#" download="BadungUnited_HD.jpg" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold text-xs flex items-center gap-1.5 transition">
+          <i data-lucide="image" class="w-4 h-4"></i> Simpan Gambar HD (.jpg)
+        </a>
+      </div>
+
+      <!-- Helpful tip for preview vs hosted HTML -->
+      <div class="px-5 py-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] text-amber-200 flex items-start gap-2">
+        <i data-lucide="info" class="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400"></i>
+        <span>
+          <strong>Tips Simpan PDF:</strong> Jika tombol <em>Download File PDF</em> tertahan di pratinjau, gunakan <strong>Cetak / Save as PDF</strong> (lalu pilih <em>Simpan sebagai PDF</em>), atau tahan/klik kanan gambar di bawah untuk langsung simpan resolusi tinggi. Saat file HTML ini dibuka langsung di Chrome HP/Laptop atau GitHub Pages, tombol <em>Download File PDF</em> berjalan otomatis 1-klik.
+        </span>
+      </div>
+
+      <!-- Rendered High-DPI Pages Preview -->
+      <div id="exportPagesPreview" class="p-4 sm:p-5 overflow-y-auto space-y-4 bg-[#09090D] flex-1">
+        <!-- Populated dynamically with high-res page images -->
+      </div>
+    </div>
+  </div>
+
+  <!-- In-page Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#15151E] gold-border rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center gap-2.5 text-amber-300">
+        <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        <h3 id="confirmTitle" class="font-bold text-sm text-white">Konfirmasi</h3>
+      </div>
+      <p id="confirmMessage" class="text-xs text-zinc-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnConfirmCancel" type="button" class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 transition">Batal</button>
+        <button id="btnConfirmOk" type="button" class="px-3.5 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-xs font-bold text-white transition">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-xs px-4 py-3 rounded-xl bg-[#161620] border border-amber-400/50 text-xs text-white shadow-2xl flex items-center gap-2.5">
+    <i id="toastIcon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastText">Berhasil!</span>
+  </div>
+
+  <!-- Hidden Print-Only Sheet Container -->
+  <div id="printSheetContainer"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'bufa_dnp_idcard_v1';
+
+      const KU_RULES = {
+        'KU-8':  { maxAge: 8,  minYear: 2019, label: 'Kelahiran 2019 atau lebih muda' },
+        'KU-10': { maxAge: 10, minYear: 2017, label: 'Kelahiran 2017 atau lebih muda' },
+        'KU-12': { maxAge: 12, minYear: 2015, label: 'Kelahiran 2015 atau lebih muda' },
+        'KU-14': { maxAge: 14, minYear: 2013, label: 'Kelahiran 2013 atau lebih muda' }
+      };
+
+      const DEFAULT_STATE = {
+        eventName: 'DENPASAR UNITED FOOTBALL ACADEMY CUP II',
+        pdfMode: 'b4_card',
+        clubLogo: '',
+        teamCity: 'Denpasar',
+        teamProv: 'Bali',
+        syncUrl: '',
+        dnpView: 'photo',
+        sponsors: [
+          { id: 'sp1', name: 'Badung United FA', tier: 'Gold' },
+          { id: 'sp2', name: 'DUFA Denpasar', tier: 'Gold' },
+          { id: 'sp3', name: 'Yayasan Cahaya Bali', tier: 'Silver' }
+        ],
+        players: [
+          {
+            id: 'p_init_1',
+            code: 'BU-KU12-008',
+            team: 'Badung United',
+            ku: 'KU-12',
+            name: 'Adi Pranata',
+            number: 8,
+            position: 'Bek (Defender)',
+            birthYear: 2015,
+            photo: '',
+            verified: true
+          },
+          {
+            id: 'p_init_2',
+            code: 'BU-KU14-018',
+            team: 'Badung United',
+            ku: 'KU-14',
+            name: 'Raditya Adinantha',
+            number: 18,
+            position: 'Penjaga Gawang (Kiper)',
+            birthYear: 2013,
+            photo: '',
+            verified: true
+          },
+          {
+            id: 'p_init_3',
+            code: 'BU-KU14-088',
+            team: 'Badung United',
+            ku: 'KU-14',
+            name: 'Pradipta Guna Dharma',
+            number: 88,
+            position: 'Bek (Defender)',
+            birthYear: 2013,
+            photo: '',
+            verified: false
+          }
+        ]
+      };
+
+      let state = loadState();
+      let currentPhotoData = '';
+      let currentKiaData = '';
+      let pendingConfirmCallback = null;
+      let toastTimer = null;
+      let lastPdfBlobUrl = null;
+      let currentExportPageSizeCss = '105mm 150mm';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return Object.assign({}, DEFAULT_STATE, parsed);
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          showToast('Penyimpanan lokal penuh; foto tetap bisa diekspor ke PDF.', 'warn');
+        }
+      }
+
+      function showToast(msg, type = 'ok') {
+        const toast = document.getElementById('toast');
+        const text = document.getElementById('toastText');
+        const icon = document.getElementById('toastIcon');
+        text.textContent = msg;
+        icon.className = 'w-4 h-4 shrink-0 ' + (type === 'err' ? 'text-red-400' : type === 'warn' ? 'text-amber-400' : 'text-emerald-400');
+        toast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 3400);
+      }
+
+      function openConfirm(title, msg, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = msg;
+        pendingConfirmCallback = onConfirm;
+        const m = document.getElementById('confirmModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const m = document.getElementById('confirmModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        pendingConfirmCallback = null;
+      }
+
+      function closeExportModal() {
+        const m = document.getElementById('exportModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function generateCode(team, ku, num) {
+        const initials = (team || 'BU')
+          .trim()
+          .split(/\s+/)
+          .map(w => w[0] || '')
+          .join('')
+          .toUpperCase()
+          .slice(0, 3) || 'BU';
+        const padded = String(num || '00').padStart(3, '0');
+        return `${initials}-${ku.replace('-', '')}-${padded}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function processUploadedImage(file, maxW, maxH, isSquareLogo, cb) {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (isSquareLogo) {
+              const size = Math.min(maxW, 300);
+              canvas.width = size;
+              canvas.height = size;
+              const scale = Math.min(size / img.width, size / img.height);
+              const w = img.width * scale;
+              const h = img.height * scale;
+              ctx.clearRect(0, 0, size, size);
+              ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+              cb(canvas.toDataURL('image/png'));
+            } else {
+              canvas.width = maxW;
+              canvas.height = maxH;
+              const targetRatio = maxW / maxH;
+              const srcRatio = img.width / img.height;
+              let sx = 0, sy = 0, sw = img.width, sh = img.height;
+              if (srcRatio > targetRatio) {
+                sw = img.height * targetRatio;
+                sx = (img.width - sw) / 2;
+              } else {
+                sh = img.width / targetRatio;
+                sy = (img.height - sh) * 0.22;
+              }
+              ctx.fillStyle = '#111118';
+              ctx.fillRect(0, 0, maxW, maxH);
+              ctx.drawImage(img, sx, sy, sw, sh, 0, 0, maxW, maxH);
+              cb(canvas.toDataURL('image/jpeg', 0.88));
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function getCurrentDraftPlayer() {
+        const team = document.getElementById('inputTeam').value.trim() || 'Badung United';
+        const ku = document.getElementById('inputKU').value || 'KU-12';
+        const name = document.getElementById('inputName').value.trim() || 'NAMA PESERTA';
+        const numVal = document.getElementById('inputNumber').value;
+        const number = numVal ? parseInt(numVal, 10) : 10;
+        const position = document.getElementById('inputPosition').value || 'Pemain';
+        const birthYear = document.getElementById('inputBirthYear').value ? parseInt(document.getElementById('inputBirthYear').value, 10) : '';
+        return {
+          id: document.getElementById('editingId').value || 'preview',
+          code: generateCode(team, ku, number),
+          team,
+          ku,
+          name,
+          number,
+          position,
+          birthYear,
+          photo: currentPhotoData,
+          verified: false
+        };
+      }
+
+      function checkDuplicateNumber() {
+        const team = document.getElementById('inputTeam').value.trim().toLowerCase();
+        const ku = document.getElementById('inputKU').value;
+        const num = parseInt(document.getElementById('inputNumber').value, 10);
+        const editId = document.getElementById('editingId').value;
+        const warnEl = document.getElementById('numberWarning');
+        if (!num || !team) {
+          warnEl.classList.add('hidden');
+          return false;
+        }
+        const dup = state.players.some(p =>
+          p.id !== editId &&
+          p.team.trim().toLowerCase() === team &&
+          p.ku === ku &&
+          Number(p.number) === num
+        );
+        warnEl.classList.toggle('hidden', !dup);
+        return dup;
+      }
+
+      function checkAgeRule() {
+        const ku = document.getElementById('inputKU').value;
+        const rule = KU_RULES[ku] || KU_RULES['KU-12'];
+        const by = parseInt(document.getElementById('inputBirthYear').value, 10);
+        const pos = document.getElementById('inputPosition').value;
+        const statusEl = document.getElementById('ageRuleStatus');
+
+        if (pos === 'Pelatih / Ofisial') {
+          statusEl.textContent = 'Ofisial/Pelatih bebas batas tahun lahir.';
+          statusEl.className = 'text-[11px] text-amber-300 mt-1';
+          return;
+        }
+        if (!by) {
+          statusEl.textContent = `Batas ${ku} (2027): lahir tahun ${rule.minYear} atau lebih muda.`;
+          statusEl.className = 'text-[11px] text-zinc-400 mt-1';
+          return;
+        }
+        if (by >= rule.minYear) {
+          statusEl.textContent = `✓ Memenuhi regulasi ${ku} (lahir ${by} ≥ ${rule.minYear}).`;
+          statusEl.className = 'text-[11px] text-emerald-400 mt-1 font-medium';
+        } else {
+          statusEl.textContent = `⚠ Melebihi batas usia ${ku}! Minimal kelahiran ${rule.minYear}.`;
+          statusEl.className = 'text-[11px] text-red-400 mt-1 font-semibold';
+        }
+      }
+
+      function updateKiaThumb() {
+        const box = document.getElementById('kiaThumbBox');
+        const btnClear = document.getElementById('btnClearKia');
+        if (!box) return;
+        if (currentKiaData) {
+          box.innerHTML = `<img src="${currentKiaData}" alt="Preview KIA" class="w-full h-full object-contain bg-white" />`;
+          if (btnClear) btnClear.classList.remove('hidden');
+        } else {
+          box.innerHTML = `<i data-lucide="id-card" class="w-6 h-6 text-zinc-600"></i>`;
+          if (btnClear) btnClear.classList.add('hidden');
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+
+      function formatIndoDate(isoStr, fallbackYear) {
+        if (isoStr && /^\d{4}-\d{2}-\d{2}$/.test(isoStr)) {
+          const [y, m, d] = isoStr.split('-');
+          const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+          const mi = parseInt(m, 10) - 1;
+          return `${parseInt(d, 10)} ${months[mi] || m} ${y}`;
+        }
+        return fallbackYear ? String(fallbackYear) : '';
+      }
+
+            function updateLivePreview() {
+        const p = getCurrentDraftPlayer();
+        document.getElementById('prevEventName').textContent = state.eventName || 'DUFA CUP II • 2027';
+        document.getElementById('prevKU').textContent = p.ku;
+        document.getElementById('prevName').textContent = p.name.toUpperCase();
+        document.getElementById('prevTeam').textContent = p.team.toUpperCase();
+        document.getElementById('prevNumber').textContent = p.number;
+        document.getElementById('prevPosition').textContent = p.position.toUpperCase();
+        document.getElementById('prevCode').textContent = 'ID: ' + p.code;
+
+        const photoBox = document.getElementById('prevPhotoBox');
+        const thumbBox = document.getElementById('photoThumbBox');
+        const btnClear = document.getElementById('btnClearPhoto');
+        if (currentPhotoData) {
+          photoBox.innerHTML = `<img src="${currentPhotoData}" alt="Foto Peserta" class="w-full h-full object-cover" />`;
+          thumbBox.innerHTML = `<img src="${currentPhotoData}" alt="Thumbnail" class="w-full h-full object-cover" />`;
+          btnClear.classList.remove('hidden');
+        } else {
+          photoBox.innerHTML = `<i data-lucide="user-round" class="w-12 h-12 text-zinc-600"></i><span class="text-[9px] text-zinc-500 mt-1 uppercase tracking-wider">Foto Peserta</span>`;
+          thumbBox.innerHTML = `<i data-lucide="user-round" class="w-7 h-7 text-zinc-600"></i>`;
+          btnClear.classList.add('hidden');
+        }
+
+        const logoWrap = document.getElementById('cardLogoWrap');
+        const btnResetLogo = document.getElementById('btnResetLogo');
+        if (state.clubLogo) {
+          logoWrap.innerHTML = `<img src="${state.clubLogo}" alt="Logo Tim" class="w-full h-full object-contain" />`;
+          btnResetLogo.classList.remove('hidden');
+        } else {
+          logoWrap.innerHTML = `
+            <svg viewBox="0 0 64 64" class="w-full h-full">
+              <path d="M32 4 L56 13 V31 C56 46 45 55 32 60 C19 55 8 46 8 31 V13 Z" fill="#0B0B10" stroke="#D4AF37" stroke-width="3.5"/>
+              <path d="M32 8 L52 15.5 V31 C52 43 43 51 32 55.5 Z" fill="#C8102E"/>
+              <circle cx="32" cy="31" r="10" fill="none" stroke="#F7DF88" stroke-width="2.5"/>
+              <text x="32" y="35.5" text-anchor="middle" fill="#FFFFFF" font-family="Oswald, sans-serif" font-size="13" font-weight="700">BU</text>
+            </svg>`;
+          btnResetLogo.classList.add('hidden');
+        }
+
+        const spStrip = document.getElementById('prevSponsorStrip');
+        if (state.sponsors.length === 0) {
+          spStrip.innerHTML = '<span class="text-[8px] text-zinc-500">BADUNG UNITED • DUFA CUP II</span>';
+        } else {
+          spStrip.innerHTML = state.sponsors.map(s => {
+            const cls = s.tier === 'Gold'
+              ? 'border-amber-400/60 text-amber-200 bg-amber-500/10'
+              : 'border-zinc-700 text-zinc-300 bg-zinc-900/90';
+            return `<span class="px-1.5 py-0.5 rounded border text-[7.5px] font-bold uppercase tracking-wider ${cls}">${escapeHtml(s.name)}</span>`;
+          }).join('');
+        }
+
+        checkDuplicateNumber();
+        checkAgeRule();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // ============================================================
+      // CANVAS HELPERS
+      // ============================================================
+      function loadImgAsync(src) {
+        return new Promise((resolve) => {
+          if (!src) return resolve(null);
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawDefaultShield(ctx, x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.beginPath();
+        ctx.moveTo(32, 4); ctx.lineTo(56, 13); ctx.lineTo(56, 31);
+        ctx.bezierCurveTo(56, 46, 45, 55, 32, 60);
+        ctx.bezierCurveTo(19, 55, 8, 46, 8, 31);
+        ctx.lineTo(8, 13); ctx.closePath();
+        ctx.fillStyle = '#0B0B10'; ctx.fill();
+        ctx.lineWidth = 3.5; ctx.strokeStyle = '#D4AF37'; ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(32, 8); ctx.lineTo(52, 15.5); ctx.lineTo(52, 31);
+        ctx.bezierCurveTo(52, 43, 43, 51, 32, 55.5); ctx.closePath();
+        ctx.fillStyle = '#C8102E'; ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 17px Oswald, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BU', 32, 38);
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 1. HIGH-DPI ID CARD B4 RENDERER (1050 x 1500 px)
+      // ============================================================
+      async function renderIdCardToDataURL(player) {
+        const W = 1050;
+        const H = 1500;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#0B0B10';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+        ctx.lineWidth = 4;
+        for (let i = -H; i < W + H; i += 28) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + H, H);
+          ctx.stroke();
+        }
+
+        const redGrad = ctx.createLinearGradient(0, 0, W, 560);
+        redGrad.addColorStop(0, '#D61332');
+        redGrad.addColorStop(0.65, '#920A20');
+        redGrad.addColorStop(1, '#550512');
+        ctx.fillStyle = redGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(W, 0);
+        ctx.lineTo(W, 430);
+        ctx.lineTo(0, 610);
+        ctx.closePath();
+        ctx.fill();
+
+        const goldGrad = ctx.createLinearGradient(0, 500, W, 400);
+        goldGrad.addColorStop(0, '#9A7319');
+        goldGrad.addColorStop(0.35, '#FCE79C');
+        goldGrad.addColorStop(0.7, '#D4AF37');
+        goldGrad.addColorStop(1, '#8A6414');
+
+        ctx.fillStyle = goldGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 598);
+        ctx.lineTo(W, 418);
+        ctx.lineTo(W, 440);
+        ctx.lineTo(0, 620);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(247, 223, 136, 0.75)';
+        ctx.beginPath();
+        ctx.moveTo(0, 634);
+        ctx.lineTo(W, 454);
+        ctx.lineTo(W, 462);
+        ctx.lineTo(0, 642);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = 14;
+        drawRoundedRect(ctx, 18, 18, W - 36, H - 36, 36);
+        ctx.stroke();
+
+        ctx.fillStyle = '#09090D';
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.65)';
+        ctx.lineWidth = 4;
+        drawRoundedRect(ctx, W / 2 - 90, 48, 180, 32, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        const logoImg = await loadImgAsync(state.clubLogo);
+        ctx.fillStyle = 'rgba(11, 11, 16, 0.85)';
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = 4;
+        drawRoundedRect(ctx, 64, 115, 128, 128, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        if (logoImg) {
+          ctx.drawImage(logoImg, 76, 127, 104, 104);
+        } else {
+          drawDefaultShield(ctx, 82, 125, 1.45);
+        }
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#F7DF88';
+        ctx.font = 'bold 38px Oswald, Arial, sans-serif';
+        ctx.fillText((state.eventName || 'DUFA CUP II • 2027').toUpperCase().slice(0, 24), 214, 168);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '600 24px Inter, Arial, sans-serif';
+        ctx.fillText('OFFICIAL PLAYER PASS', 214, 212);
+
+        ctx.fillStyle = '#0B0B10';
+        ctx.strokeStyle = '#F5D061';
+        ctx.lineWidth = 5;
+        drawRoundedRect(ctx, W - 220, 128, 156, 86, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#F7DF88';
+        ctx.font = 'bold 44px Oswald, Arial, sans-serif';
+        ctx.fillText(player.ku || 'KU-12', W - 142, 187);
+
+        const photoW = 420;
+        const photoH = 530;
+        const photoX = (W - photoW) / 2;
+        const photoY = 290;
+
+        const ringGrad = ctx.createLinearGradient(photoX, photoY, photoX + photoW, photoY + photoH);
+        ringGrad.addColorStop(0, '#FCE79C');
+        ringGrad.addColorStop(0.45, '#D4AF37');
+        ringGrad.addColorStop(0.85, '#C8102E');
+        ringGrad.addColorStop(1, '#F5D061');
+        ctx.fillStyle = ringGrad;
+        drawRoundedRect(ctx, photoX - 12, photoY - 12, photoW + 24, photoH + 24, 38);
+        ctx.fill();
+
+        ctx.save();
+        drawRoundedRect(ctx, photoX, photoY, photoW, photoH, 28);
+        ctx.clip();
+        ctx.fillStyle = '#181822';
+        ctx.fillRect(photoX, photoY, photoW, photoH);
+
+        const pImg = await loadImgAsync(player.photo);
+        if (pImg) {
+          ctx.drawImage(pImg, photoX, photoY, photoW, photoH);
+        } else {
+          ctx.fillStyle = '#2A2A38';
+          ctx.beginPath();
+          ctx.arc(W / 2, photoY + 190, 82, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(W / 2, photoY + 460, 160, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = '#71717A';
+          ctx.font = '600 24px Inter, Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('FOTO PESERTA', W / 2, photoY + 495);
+        }
+        ctx.restore();
+
+        const numBoxX = photoX + photoW - 95;
+        const numBoxY = photoY + photoH - 115;
+        const numGrad = ctx.createLinearGradient(numBoxX, numBoxY, numBoxX + 165, numBoxY + 165);
+        numGrad.addColorStop(0, '#D61332');
+        numGrad.addColorStop(0.6, '#8B091D');
+        numGrad.addColorStop(1, '#1A0509');
+        ctx.fillStyle = numGrad;
+        ctx.strokeStyle = '#F7DF88';
+        ctx.lineWidth = 7;
+        drawRoundedRect(ctx, numBoxX, numBoxY, 165, 165, 28);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FCE79C';
+        ctx.font = 'bold 22px Inter, Arial, sans-serif';
+        ctx.fillText('NO', numBoxX + 82, numBoxY + 38);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 92px Oswald, Arial, sans-serif';
+        ctx.fillText(String(player.number || '10'), numBoxX + 82, numBoxY + 132);
+
+        ctx.textAlign = 'center';
+        const displayName = (player.name || 'NAMA PESERTA').toUpperCase();
+        let nameFontSize = displayName.length > 22 ? 48 : displayName.length > 16 ? 56 : 64;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `bold ${nameFontSize}px Oswald, Arial, sans-serif`;
+        ctx.fillText(displayName.slice(0, 28), W / 2, 935);
+
+        const teamText = (player.team || 'BADUNG UNITED').toUpperCase();
+        ctx.font = 'bold 34px Inter, Arial, sans-serif';
+        const teamW = Math.min(W - 140, Math.max(360, ctx.measureText(teamText).width + 90));
+        const teamGrad = ctx.createLinearGradient(W / 2 - teamW / 2, 965, W / 2 + teamW / 2, 1030);
+        teamGrad.addColorStop(0, '#7A081A');
+        teamGrad.addColorStop(0.5, '#C8102E');
+        teamGrad.addColorStop(1, '#7A081A');
+        ctx.fillStyle = teamGrad;
+        ctx.strokeStyle = '#D4AF37';
+        ctx.lineWidth = 4;
+        drawRoundedRect(ctx, W / 2 - teamW / 2, 965, teamW, 68, 34);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#FCE79C';
+        ctx.fillText(teamText.slice(0, 26), W / 2, 1011);
+
+        ctx.fillStyle = '#D4D4D8';
+        ctx.font = '600 28px Inter, Arial, sans-serif';
+        ctx.fillText(`${(player.position || 'PEMAIN').toUpperCase()}  •  ID: ${player.code}`, W / 2, 1085);
+
+        const barStartX = W / 2 - 190;
+        const barY = 1118;
+        ctx.fillStyle = 'rgba(247, 223, 136, 0.85)';
+        const seedStr = player.code || 'BUFA2027';
+        for (let i = 0; i < 42; i++) {
+          const ch = seedStr.charCodeAt(i % seedStr.length);
+          const bw = ((ch + i) % 3 === 0) ? 7 : 3.5;
+          if ((ch + i * 7) % 4 !== 0) {
+            ctx.fillRect(barStartX + i * 9.2, barY, bw, 46);
+          }
+        }
+
+        ctx.fillStyle = '#07070B';
+        ctx.fillRect(25, 1210, W - 50, 265);
+
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(60, 1210);
+        ctx.lineTo(W - 60, 1210);
+        ctx.stroke();
+
+        ctx.fillStyle = '#D4AF37';
+        ctx.font = 'bold 20px Inter, Arial, sans-serif';
+        ctx.fillText('SUPPORTED BY OFFICIAL SPONSORS', W / 2, 1255);
+
+        const sponsorsToShow = state.sponsors.length ? state.sponsors.slice(0, 4) : [{ name: 'BADUNG UNITED FA', tier: 'Gold' }];
+        const pillGap = 18;
+        ctx.font = 'bold 22px Inter, Arial, sans-serif';
+        const pillWidths = sponsorsToShow.map(s => Math.min(240, ctx.measureText(s.name.toUpperCase()).width + 38));
+        const totalRowW = pillWidths.reduce((a, b) => a + b, 0) + pillGap * (sponsorsToShow.length - 1);
+        let curX = (W - totalRowW) / 2;
+        if (curX < 55) curX = 55;
+
+        sponsorsToShow.forEach((s, idx) => {
+          const pw = pillWidths[idx];
+          if (curX + pw > W - 50) return;
+          ctx.fillStyle = s.tier === 'Gold' ? 'rgba(212, 175, 55, 0.14)' : 'rgba(255,255,255,0.06)';
+          ctx.strokeStyle = s.tier === 'Gold' ? '#D4AF37' : '#52525B';
+          ctx.lineWidth = 2.5;
+          drawRoundedRect(ctx, curX, 1280, pw, 54, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = s.tier === 'Gold' ? '#FCE79C' : '#E4E4E7';
+          ctx.textAlign = 'center';
+          ctx.fillText(s.name.toUpperCase().slice(0, 18), curX + pw / 2, 1315);
+          curX += pw + pillGap;
+        });
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(60, 1378);
+        ctx.lineTo(W - 60, 1378);
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '600 20px Inter, Arial, sans-serif';
+        ctx.fillText('YAYASAN CAHAYA BALI INTERNUSA MANDIRI', 64, 1425);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#F5D061';
+        ctx.font = 'bold 22px Inter, Arial, sans-serif';
+        ctx.fillText('VERIFIED DNP', W - 64, 1425);
+
+        return canvas.toDataURL('image/jpeg', 0.94);
+      }
+
+      // ============================================================
+      // 2. HIGH-DPI OFFICIAL DNP PHOTO ROSTER (BADUNG UNITED GRASSROOT FORMAT)
+      //    A4 Portrait (1240 x 1754 px): 15 Player Photo Slots + 3 Official Photo Slots
+      // ============================================================
+      async function renderDnpPhotoSheetToDataURL(playersList) {
+        const W = 1240;
+        const H = 1754;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        // Clean White Official Document Background
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, W, H);
+
+        // Top Official Banner (Black + Crimson Red + Gold)
+        ctx.fillStyle = '#0B0B10';
+        ctx.fillRect(0, 0, W, 170);
+        ctx.fillStyle = '#C8102E';
+        ctx.fillRect(0, 160, W, 12);
+        ctx.fillStyle = '#D4AF37';
+        ctx.fillRect(0, 172, W, 5);
+
+        // Logo
+        const logoImg = await loadImgAsync(state.clubLogo);
+        if (logoImg) {
+          ctx.drawImage(logoImg, 44, 30, 108, 108);
+        } else {
+          drawDefaultShield(ctx, 42, 26, 1.75);
+        }
+
+        const fTeam = document.getElementById('filterTeam').value;
+        const fKU = document.getElementById('filterKU').value;
+        const teamLabel = fTeam === 'ALL' ? (playersList[0] ? playersList[0].team : 'BADUNG UNITED') : fTeam;
+        const kuLabel = fKU === 'ALL' ? 'SEMUA KU' : fKU;
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#F7DF88';
+        ctx.font = 'bold 38px Oswald, Arial, sans-serif';
+        ctx.fillText('DAFTAR NAMA PEMAIN (DNP) & ALBUM FOTO PESERTA', 175, 74);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 24px Inter, Arial, sans-serif';
+        ctx.fillText((state.eventName || 'BADUNG UNITED GRASSROOT COMPETITION').toUpperCase().slice(0, 56), 175, 114);
+
+        ctx.fillStyle = '#D4D4D8';
+        ctx.font = '600 19px Inter, Arial, sans-serif';
+        ctx.fillText(`TIM / SSB: ${teamLabel.toUpperCase()}    |    KATEGORI: ${kuLabel}    |    REGULASI: MAKS. 15 PEMAIN & 3 OFISIAL`, 175, 146);
+
+        // Separate players (max 15) and officials (max 3)
+        const onlyPlayers = playersList.filter(p => p.position !== 'Pelatih / Ofisial').slice(0, 15);
+        const onlyOfficials = playersList.filter(p => p.position === 'Pelatih / Ofisial').slice(0, 3);
+
+        // Section 1 Label: Pemain (15 Slots: 5 columns x 3 rows)
+        ctx.fillStyle = '#0B0B10';
+        ctx.font = 'bold 20px Oswald, Arial, sans-serif';
+        ctx.fillText(`A. DAFTAR PEMAIN (${onlyPlayers.length} / 15 TERDAFTAR)`, 44, 214);
+
+        const cols = 5;
+        const rows = 3;
+        const marginX = 44;
+        const gapX = 16;
+        const gapY = 16;
+        const boxW = Math.floor((W - marginX * 2 - gapX * (cols - 1)) / cols); // ~217px
+        const boxH = 310;
+        const startY = 228;
+
+        for (let i = 0; i < 15; i++) {
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          const x = marginX + col * (boxW + gapX);
+          const y = startY + row * (boxH + gapY);
+          const p = onlyPlayers[i] || null;
+
+          // Card Box
+          ctx.fillStyle = p ? '#FAFAFC' : '#F4F4F6';
+          ctx.strokeStyle = p ? '#D4AF37' : '#D4D4D8';
+          ctx.lineWidth = p ? 2.5 : 1.5;
+          drawRoundedRect(ctx, x, y, boxW, boxH, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          // Slot Number Header Strip
+          ctx.fillStyle = p ? '#0B0B10' : '#E4E4E7';
+          drawRoundedRect(ctx, x, y, boxW, 30, 10);
+          ctx.fill();
+          ctx.fillRect(x, y + 18, boxW, 12);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = p ? '#F7DF88' : '#71717A';
+          ctx.font = 'bold 14px Inter, Arial, sans-serif';
+          ctx.fillText(`PEMAIN #${i + 1}`, x + 10, y + 20);
+
+          if (p) {
+            // Jersey Number Pill on right of top strip
+            ctx.fillStyle = '#C8102E';
+            drawRoundedRect(ctx, x + boxW - 56, y + 4, 48, 22, 6);
+            ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 14px Oswald, Arial, sans-serif';
+            ctx.fillText(`NO ${p.number}`, x + boxW - 32, y + 20);
+          }
+
+          // Photo Frame (3:4 centered inside card)
+          const pW = 136;
+          const pH = 176;
+          const pX = x + (boxW - pW) / 2;
+          const pY = y + 40;
+
+          ctx.save();
+          drawRoundedRect(ctx, pX, pY, pW, pH, 8);
+          ctx.clip();
+          ctx.fillStyle = '#E4E4E7';
+          ctx.fillRect(pX, pY, pW, pH);
+
+          if (p && p.photo) {
+            const pImg = await loadImgAsync(p.photo);
+            if (pImg) {
+              ctx.drawImage(pImg, pX, pY, pW, pH);
+            }
+          } else {
+            ctx.fillStyle = '#A1A1AA';
+            ctx.beginPath();
+            ctx.arc(pX + pW / 2, pY + 62, 26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(pX + pW / 2, pY + 148, 48, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = '#71717A';
+            ctx.font = '600 12px Inter, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(p ? 'BELUM ADA FOTO' : 'FOTO 3×4', pX + pW / 2, pY + 165);
+          }
+          ctx.restore();
+
+          ctx.strokeStyle = p ? '#C8102E' : '#CBD5E1';
+          ctx.lineWidth = 2;
+          drawRoundedRect(ctx, pX, pY, pW, pH, 8);
+          ctx.stroke();
+
+          // Info lines below photo
+          ctx.textAlign = 'center';
+          if (p) {
+            ctx.fillStyle = '#0B0B10';
+            ctx.font = 'bold 15px Inter, Arial, sans-serif';
+            ctx.fillText(p.name.toUpperCase().slice(0, 20), x + boxW / 2, pY + pH + 22);
+
+            ctx.fillStyle = '#52525B';
+            ctx.font = '600 12px Inter, Arial, sans-serif';
+            ctx.fillText(`${p.ku} • ${p.position.split(' ')[0]} • ${p.birthYear || '-'}`, x + boxW / 2, pY + pH + 41);
+
+            // Screening status bar
+            ctx.fillStyle = p.verified ? '#DCFCE7' : '#FEF3C7';
+            drawRoundedRect(ctx, x + 12, pY + pH + 52, boxW - 24, 24, 6);
+            ctx.fill();
+            ctx.fillStyle = p.verified ? '#166534' : '#92400E';
+            ctx.font = 'bold 11.5px Inter, Arial, sans-serif';
+            ctx.fillText(p.verified ? '✓ LOLOS SCREENING' : '☐ CEK AKTA / KK / KIA', x + boxW / 2, pY + pH + 68);
+          } else {
+            ctx.fillStyle = '#A1A1AA';
+            ctx.font = '600 13px Inter, Arial, sans-serif';
+            ctx.fillText('Nama: ........................', x + boxW / 2, pY + pH + 26);
+            ctx.fillText('No. Punggung: .........', x + boxW / 2, pY + pH + 48);
+          }
+        }
+
+        // Section 2: Pelatih & Ofisial (3 Slots)
+        const offSecY = startY + 3 * (boxH + gapY) + 18;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0B0B10';
+        ctx.font = 'bold 20px Oswald, Arial, sans-serif';
+        ctx.fillText(`B. PELATIH & OFISIAL TIM (${onlyOfficials.length} / 3 TERDAFTAR)`, 44, offSecY);
+
+        const offY = offSecY + 14;
+        const offW = Math.floor((W - marginX * 2 - 24 * 2) / 3);
+        const offH = 165;
+
+        for (let j = 0; j < 3; j++) {
+          const ox = marginX + j * (offW + 24);
+          const of = onlyOfficials[j] || null;
+
+          ctx.fillStyle = '#FAFAFC';
+          ctx.strokeStyle = of ? '#D4AF37' : '#D4D4D8';
+          ctx.lineWidth = 2;
+          drawRoundedRect(ctx, ox, offY, offW, offH, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          // Photo left inside official card
+          const opX = ox + 14;
+          const opY = offY + 14;
+          const opW = 104;
+          const opH = 136;
+
+          ctx.save();
+          drawRoundedRect(ctx, opX, opY, opW, opH, 8);
+          ctx.clip();
+          ctx.fillStyle = '#E4E4E7';
+          ctx.fillRect(opX, opY, opW, opH);
+          if (of && of.photo) {
+            const oImg = await loadImgAsync(of.photo);
+            if (oImg) ctx.drawImage(oImg, opX, opY, opW, opH);
+          } else {
+            ctx.fillStyle = '#A1A1AA';
+            ctx.font = '600 12px Inter, Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('FOTO OFISIAL', opX + opW / 2, opY + 72);
+          }
+          ctx.restore();
+          ctx.strokeStyle = '#C8102E';
+          ctx.lineWidth = 1.5;
+          drawRoundedRect(ctx, opX, opY, opW, opH, 8);
+          ctx.stroke();
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#C8102E';
+          ctx.font = 'bold 13px Inter, Arial, sans-serif';
+          ctx.fillText(`OFISIAL / PELATIH #${j + 1}`, opX + opW + 14, opY + 26);
+
+          ctx.fillStyle = '#0B0B10';
+          ctx.font = 'bold 17px Inter, Arial, sans-serif';
+          ctx.fillText(of ? of.name.toUpperCase().slice(0, 18) : '................................', opX + opW + 14, opY + 58);
+
+          ctx.fillStyle = '#52525B';
+          ctx.font = '600 13px Inter, Arial, sans-serif';
+          ctx.fillText(of ? `${of.team} • ${of.ku}` : 'Jabatan: Pelatih / Manajer', opX + opW + 14, opY + 86);
+          ctx.fillText(of ? `ID: ${of.code}` : 'No. HP: ........................', opX + opW + 14, opY + 112);
+        }
+
+        // Signature Block & Footer
+        const sigY = offY + offH + 38;
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(44, sigY);
+        ctx.lineTo(W - 44, sigY);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#18181B';
+        ctx.font = 'bold 16px Inter, Arial, sans-serif';
+        ctx.fillText('Manajer / Pelatih Tim', 260, sigY + 34);
+        ctx.fillText('Panitia Screening / Verifikator', W - 260, sigY + 34);
+
+        ctx.font = '600 15px Inter, Arial, sans-serif';
+        ctx.fillStyle = '#52525B';
+        ctx.fillText('( ________________________________ )', 260, sigY + 125);
+        ctx.fillText('( ________________________________ )', W - 260, sigY + 125);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#71717A';
+        ctx.font = '600 13px Inter, Arial, sans-serif';
+        ctx.fillText('Badung United Football Academy • Yayasan Cahaya Bali Internusa Mandiri (0831-5958-2484)', 44, H - 24);
+        ctx.textAlign = 'right';
+        ctx.fillText('Dokumen DNP Foto Resmi • Siap Screening', W - 44, H - 24);
+
+        return canvas.toDataURL('image/jpeg', 0.93);
+      }
+
+      // ============================================================
+      // 3. UNIFIED EXPORT ENGINE (PDF + PRINT-TO-PDF + HD IMAGE)
+      // ============================================================
+      async function openExportSuite({ title, subtitle, filenameBase, pageWidthMm, pageHeightMm, pageDataUrls }) {
+        const previewEl = document.getElementById('exportPagesPreview');
+        const printContainer = document.getElementById('printSheetContainer');
+        const directPdfBtn = document.getElementById('btnDirectPdfDownload');
+        const directImgBtn = document.getElementById('btnDirectImgDownload');
+
+        document.getElementById('exportModalTitle').textContent = title;
+        document.getElementById('exportModalSub').textContent = subtitle;
+
+        // Set dynamic @page size for Print / Save as PDF
+        currentExportPageSizeCss = `${pageWidthMm}mm ${pageHeightMm}mm`;
+        document.getElementById('dynamicPageStyle').textContent = `
+          @media print {
+            @page { size: ${currentExportPageSizeCss}; margin: 0; }
+          }
+        `;
+
+        // Populate hidden print container & visual modal preview
+        printContainer.innerHTML = pageDataUrls.map(url =>
+          `<div class="print-page"><img src="${url}" style="width:${pageWidthMm}mm;height:${pageHeightMm}mm;" /></div>`
+        ).join('');
+
+        previewEl.innerHTML = pageDataUrls.map((url, idx) => `
+          <div class="bg-[#13131A] rounded-xl border border-zinc-800 p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-amber-300">Halaman ${idx + 1} dari ${pageDataUrls.length} (${pageWidthMm} × ${pageHeightMm} mm)</span>
+              <a href="${url}" download="${filenameBase}_Hal${idx + 1}.jpg" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold transition">
+                Simpan JPG Hal ${idx + 1}
+              </a>
+            </div>
+            <div class="flex justify-center bg-black/50 rounded-lg p-2">
+              <img src="${url}" alt="Halaman ${idx + 1}" class="max-h-[460px] w-auto rounded shadow-xl border border-zinc-700" />
+            </div>
+          </div>
+        `).join('');
+
+        // Wire direct JPG download (first page)
+        directImgBtn.href = pageDataUrls[0];
+        directImgBtn.download = `${filenameBase}.jpg`;
+
+        // Generate real PDF via jsPDF if available
+        if (lastPdfBlobUrl) {
+          try { URL.revokeObjectURL(lastPdfBlobUrl); } catch (e) {}
+          lastPdfBlobUrl = null;
+        }
+
+        if (window.jspdf && window.jspdf.jsPDF) {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({
+            orientation: pageWidthMm > pageHeightMm ? 'landscape' : 'portrait',
+            unit: 'mm',
+            format: [pageWidthMm, pageHeightMm]
+          });
+          pageDataUrls.forEach((url, idx) => {
+            if (idx > 0) doc.addPage([pageWidthMm, pageHeightMm], 'portrait');
+            doc.addImage(url, 'JPEG', 0, 0, pageWidthMm, pageHeightMm);
+          });
+
+          const pdfBlob = doc.output('blob');
+          lastPdfBlobUrl = URL.createObjectURL(pdfBlob);
+          directPdfBtn.href = lastPdfBlobUrl;
+          directPdfBtn.download = `${filenameBase}.pdf`;
+          directPdfBtn.classList.remove('opacity-50', 'pointer-events-none');
+
+          // Also attempt immediate save when supported by browser
+          try { doc.save(`${filenameBase}.pdf`); } catch (e) {}
+        } else {
+          directPdfBtn.href = '#';
+          directPdfBtn.classList.add('opacity-50', 'pointer-events-none');
+        }
+
+        const modal = document.getElementById('exportModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      async function composeGridSheet(cardDataUrls, sheetWmm, sheetHmm, cardWmm, cardHmm) {
+        // Render 4 cards (2x2) per sheet onto high-res canvas so both PDF and Print/JPG look identical
+        const pxPerMm = 6; // 1500x2118 px for ISO B4 — super crisp & fast
+        const W = Math.round(sheetWmm * pxPerMm);
+        const H = Math.round(sheetHmm * pxPerMm);
+        const cW = Math.round(cardWmm * pxPerMm);
+        const cH = Math.round(cardHmm * pxPerMm);
+        const gapX = Math.round(10 * pxPerMm);
+        const gapY = Math.round(12 * pxPerMm);
+        const mX = Math.round((W - cW * 2 - gapX) / 2);
+        const mY = Math.round((H - cH * 2 - gapY) / 2);
+
+        const sheets = [];
+        for (let start = 0; start < cardDataUrls.length; start += 4) {
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, W, H);
+
+          const batch = cardDataUrls.slice(start, start + 4);
+          for (let i = 0; i < batch.length; i++) {
+            const img = await loadImgAsync(batch[i]);
+            if (!img) continue;
+            const col = i % 2;
+            const row = Math.floor(i / 2);
+            const x = mX + col * (cW + gapX);
+            const y = mY + row * (cH + gapY);
+            ctx.drawImage(img, x, y, cW, cH);
+            ctx.strokeStyle = '#9CA3AF';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, cW, cH);
+          }
+          sheets.push(canvas.toDataURL('image/jpeg', 0.93));
+        }
+        return sheets;
+      }
+
+      async function downloadCardsPdf(playersList, fileLabel) {
+        if (!playersList || playersList.length === 0) {
+          showToast('Belum ada peserta untuk diunduh.', 'warn');
+          return;
+        }
+        const mode = state.pdfMode || 'b4_card';
+        showToast(`Menyiapkan ${playersList.length} ID Card B4...`);
+
+        const cardUrls = [];
+        for (let i = 0; i < playersList.length; i++) {
+          cardUrls.push(await renderIdCardToDataURL(playersList[i]));
+        }
+
+        if (mode === 'b4_card') {
+          await openExportSuite({
+            title: `ID Card B4 Satuan (${playersList.length} Kartu)`,
+            subtitle: 'Ukuran presisi casing plastik ID Card B4 Indonesia: 105 × 150 mm.',
+            filenameBase: `IDCard_B4_${fileLabel}`,
+            pageWidthMm: 105,
+            pageHeightMm: 150,
+            pageDataUrls: cardUrls
+          });
+        } else if (mode === 'b4_sheet') {
+          const sheets = await composeGridSheet(cardUrls, 250, 353, 105, 150);
+          await openExportSuite({
+            title: `Lembar Cetak Kertas ISO B4 (${sheets.length} Halaman)`,
+            subtitle: 'Kertas ISO B4 (250 × 353 mm) isi 4 ID Card B4 per lembar lengkap garis potong.',
+            filenameBase: `Lembar_ISO_B4_${fileLabel}`,
+            pageWidthMm: 250,
+            pageHeightMm: 353,
+            pageDataUrls: sheets
+          });
+        } else {
+          const sheets = await composeGridSheet(cardUrls, 210, 297, 94, 134);
+          await openExportSuite({
+            title: `Lembar Cetak Kertas A4 (${sheets.length} Halaman)`,
+            subtitle: 'Kertas A4 (210 × 297 mm) isi 4 ID Card per lembar lengkap garis potong.',
+            filenameBase: `Lembar_A4_${fileLabel}`,
+            pageWidthMm: 210,
+            pageHeightMm: 297,
+            pageDataUrls: sheets
+          });
+        }
+      }
+
+      async function renderDspWithKiaPages(playersList) {
+        const onlyPlayers = playersList.filter(p => p.position !== 'Pelatih / Ofisial');
+        const perPage = 4; // 2 cols x 2 rows so Foto KIA fits cleanly right under each player's profile + photo
+        const totalSlots = Math.max(4, Math.ceil(onlyPlayers.length / perPage) * perPage);
+        const pageCount = Math.ceil(totalSlots / perPage);
+
+        const fTeam = document.getElementById('filterTeam').value;
+        const fKU = document.getElementById('filterKU').value;
+        const teamName = fTeam === 'ALL' ? (playersList[0] ? playersList[0].team : 'Badung United') : fTeam;
+        const activeKU = fKU === 'ALL' ? (playersList[0] ? playersList[0].ku : 'KU-12') : fKU;
+        const cityLabel = state.teamCity || 'Denpasar';
+        const provLabel = state.teamProv || 'Bali';
+
+        const logoImg = await loadImgAsync(state.clubLogo);
+        const pages = [];
+
+        for (let pg = 0; pg < pageCount; pg++) {
+          const W = 1240;
+          const H = 1754;
+          const canvas = document.createElement('canvas');
+          canvas.width = W;
+          canvas.height = H;
+          const ctx = canvas.getContext('2d');
+
+          // Clean white A4 document
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, W, H);
+
+          // ---- Kop Surat: DENPASAR UNITED FOOTBALL ACADEMY CUP II ----
+          if (logoImg) {
+            ctx.drawImage(logoImg, 54, 38, 126, 126);
+          } else {
+            drawDefaultShield(ctx, 50, 34, 2.0);
+          }
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 24px "Times New Roman", Georgia, serif';
+          ctx.fillText('PANITIA PELAKSANA', 670, 68);
+
+          ctx.font = 'bold 29px "Times New Roman", Georgia, serif';
+          ctx.fillStyle = '#111827';
+          ctx.fillText('DENPASAR UNITED FOOTBALL ACADEMY CUP II', 670, 104);
+
+          ctx.font = '18px "Times New Roman", Georgia, serif';
+          ctx.fillStyle = '#1F2937';
+          ctx.fillText('Sekretariat : Jalan Professor Mohammad Yamin No. 14, Denpasar – Bali', 670, 134);
+          ctx.fillText('Whatsapp : +62 819-3651-8445 (Yuan Priana)  •  Instagram : @academydenpasarunited', 670, 160);
+
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(188, 178);
+          ctx.lineTo(W - 58, 178);
+          ctx.stroke();
+
+          let gridStartY = 225;
+
+          if (pg === 0) {
+            // Team Metadata Header (matches screenshot)
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#111827';
+            ctx.font = 'bold 20px "Times New Roman", Georgia, serif';
+            ctx.fillText('TEAM NAME :', 68, 226);
+            ctx.font = 'bold 20px Inter, Arial, sans-serif';
+            ctx.fillText(teamName.toUpperCase(), 224, 224);
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(216, 232);
+            ctx.lineTo(608, 232);
+            ctx.stroke();
+
+            // KU Options U-8 | U-10 | U-12 | U-14
+            const kuOpts = [
+              { key: 'KU-8', label: 'U-8' },
+              { key: 'KU-10', label: 'U-10' },
+              { key: 'KU-12', label: 'U-12' },
+              { key: 'KU-14', label: 'U-14' }
+            ];
+            let kx = 648;
+            kuOpts.forEach((ko, idx) => {
+              const isAct = activeKU === ko.key;
+              ctx.font = isAct ? 'bold 21px Inter, Arial, sans-serif' : '20px "Times New Roman", Georgia, serif';
+              const tw = ctx.measureText(ko.label).width;
+              if (isAct) {
+                ctx.fillStyle = '#FEE2E2';
+                drawRoundedRect(ctx, kx - 8, 202, tw + 16, 32, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#C8102E';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.fillStyle = '#991B1B';
+              } else {
+                ctx.fillStyle = '#374151';
+              }
+              ctx.fillText(ko.label, kx, 225);
+              kx += tw + 16;
+              if (idx < kuOpts.length - 1) {
+                ctx.fillStyle = '#6B7280';
+                ctx.font = '19px "Times New Roman", Georgia, serif';
+                ctx.fillText('|', kx - 4, 225);
+                kx += 18;
+              }
+            });
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#111827';
+            ctx.font = 'bold 20px "Times New Roman", Georgia, serif';
+            ctx.fillText('KOTA / KAB :', 68, 268);
+            ctx.font = '600 19px Inter, Arial, sans-serif';
+            ctx.fillText(cityLabel, 224, 266);
+            ctx.beginPath();
+            ctx.moveTo(216, 274);
+            ctx.lineTo(608, 274);
+            ctx.stroke();
+
+            ctx.font = 'bold 20px "Times New Roman", Georgia, serif';
+            ctx.fillText('PROV :', 648, 268);
+            ctx.font = '600 19px Inter, Arial, sans-serif';
+            ctx.fillText(provLabel, 735, 266);
+            ctx.beginPath();
+            ctx.moveTo(726, 274);
+            ctx.lineTo(1168, 274);
+            ctx.stroke();
+
+            // Centered P L A Y E R heading
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#111827';
+            ctx.font = 'bold 28px "Times New Roman", Georgia, serif';
+            ctx.fillText('P  L  A  Y  E  R', W / 2, 330);
+
+            gridStartY = 362;
+          } else {
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#4B5563';
+            ctx.font = '600 17px Inter, Arial, sans-serif';
+            ctx.fillText(`LANJUTAN DSP — TIM: ${teamName.toUpperCase()} (${activeKU}) — HALAMAN ${pg + 1}`, W / 2, 214);
+            gridStartY = 242;
+          }
+
+          // ---- 2x2 Player + KIA Blocks (each player has Photo + 5 Biodata + Foto KIA right underneath) ----
+          const marginX = 56;
+          const gapX = 36;
+          const gapY = 34;
+          const cardW = Math.floor((W - marginX * 2 - gapX) / 2); // 546 px
+          const cardH = pg === 0 ? 635 : 680;
+
+          for (let i = 0; i < perPage; i++) {
+            const p = onlyPlayers[pg * perPage + i] || null;
+            const col = i % 2;
+            const row = Math.floor(i / 2);
+            const cx = marginX + col * (cardW + gapX);
+            const cy = gridStartY + row * (cardH + gapY);
+
+            // Subtle outer slot card
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#E2E8F0';
+            ctx.lineWidth = 2;
+            drawRoundedRect(ctx, cx, cy, cardW, cardH, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            // Top Half: Rounded Photo Box (left) + 5 Biodata Lines (right)
+            const px = cx + 18;
+            const py = cy + 18;
+            const photoW = 180;
+            const photoH = 240;
+
+            ctx.save();
+            drawRoundedRect(ctx, px, py, photoW, photoH, 22);
+            ctx.clip();
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(px, py, photoW, photoH);
+            if (p && p.photo) {
+              const pImg = await loadImgAsync(p.photo);
+              if (pImg) ctx.drawImage(pImg, px, py, photoW, photoH);
+            } else {
+              ctx.fillStyle = '#94A3B8';
+              ctx.font = '600 15px Inter, Arial, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('FOTO 3×4', px + photoW / 2, py + photoH / 2 + 5);
+            }
+            ctx.restore();
+
+            ctx.strokeStyle = '#3B6FA0';
+            ctx.lineWidth = 3.5;
+            drawRoundedRect(ctx, px, py, photoW, photoH, 22);
+            ctx.stroke();
+
+            // 5 Biodata Lines on right of photo
+            const lx = px + photoW + 20;
+            const vx = lx + 132;
+            const maxValW = cx + cardW - 18 - vx;
+            const fields = [
+              ['Nama', p ? p.name : ''],
+              ['Tanggal Lahir', p ? formatIndoDate(p.birthDate, p.birthYear) : ''],
+              ['NISN/KIA', p ? (p.nisnKia || '') : ''],
+              ['Posisi', p ? p.position.replace(/\s*\([^)]*\)/g, '') : ''],
+              ['No Punggung', p ? String(p.number) : '']
+            ];
+
+            ctx.textAlign = 'left';
+            fields.forEach(([label, val], fi) => {
+              const fy = py + 40 + fi * 43;
+              ctx.fillStyle = '#111827';
+              ctx.font = 'bold 16.5px "Times New Roman", Georgia, serif';
+              ctx.fillText(label, lx, fy);
+              ctx.fillText(':', lx + 118, fy);
+              if (val) {
+                ctx.fillStyle = fi === 4 ? '#B91C1C' : '#0F172A';
+                ctx.font = fi === 4 ? 'bold 20px Inter, Arial, sans-serif' : '600 15.5px Inter, Arial, sans-serif';
+                ctx.fillText(String(val).slice(0, 22), vx, fy, maxValW);
+              } else {
+                ctx.strokeStyle = '#CBD5E1';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(vx, fy + 4);
+                ctx.lineTo(cx + cardW - 22, fy + 4);
+                ctx.stroke();
+              }
+            });
+
+            // Bottom Half: FOTO KIA right directly below profile + photo!
+            const kx = cx + 18;
+            const ky = py + photoH + 22;
+            const kw = cardW - 36;
+            const kh = cardH - (ky - cy) - 18;
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#1E3A5F';
+            ctx.font = 'bold 14px Inter, Arial, sans-serif';
+            ctx.fillText('FOTO KIA / IDENTITAS ANAK', kx + 2, ky + 14);
+
+            const boxY = ky + 24;
+            const boxH = kh - 24;
+
+            ctx.save();
+            drawRoundedRect(ctx, kx, boxY, kw, boxH, 12);
+            ctx.clip();
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fillRect(kx, boxY, kw, boxH);
+
+            if (p && p.kiaPhoto) {
+              const kImg = await loadImgAsync(p.kiaPhoto);
+              if (kImg) {
+                // Draw contain so NO part of KIA text/barcode is ever cropped
+                const scale = Math.min((kw - 12) / kImg.width, (boxH - 12) / kImg.height);
+                const dw = kImg.width * scale;
+                const dh = kImg.height * scale;
+                const dx = kx + (kw - dw) / 2;
+                const dy = boxY + (boxH - dh) / 2;
+                ctx.drawImage(kImg, dx, dy, dw, dh);
+              }
+            } else {
+              ctx.fillStyle = '#94A3B8';
+              ctx.font = '600 15px Inter, Arial, sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText(p ? 'KIA Belum Diunggah' : 'Tempel / Upload Foto KIA', kx + kw / 2, boxY + boxH / 2 + 5);
+            }
+            ctx.restore();
+
+            ctx.strokeStyle = (p && p.kiaPhoto) ? '#3B6FA0' : '#CBD5E1';
+            ctx.lineWidth = (p && p.kiaPhoto) ? 2.5 : 1.5;
+            if (!(p && p.kiaPhoto)) ctx.setLineDash([8, 6]);
+            drawRoundedRect(ctx, kx, boxY, kw, boxH, 12);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Footer page number
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#6B7280';
+          ctx.font = '14px Inter, Arial, sans-serif';
+          ctx.fillText(`Halaman ${pg + 1} dari ${pageCount} • Denpasar United Football Academy Cup II`, W / 2, H - 28);
+
+          pages.push(canvas.toDataURL('image/jpeg', 0.93));
+        }
+        return pages;
+      }
+
+      async function downloadOfficialDnpPdf() {
+        const list = getFilteredPlayers();
+        if (list.length === 0) {
+          showToast('Tidak ada data peserta pada filter DNP saat ini.', 'warn');
+          return;
+        }
+        showToast('Menyusun PDF DSP + Foto KIA (DUFA Cup II)...');
+        const dspPages = await renderDspWithKiaPages(list);
+        const fTeam = document.getElementById('filterTeam').value;
+        const safeTeam = (fTeam === 'ALL' ? 'Badung_United' : fTeam).replace(/[^a-zA-Z0-9]+/g, '_');
+
+        await openExportSuite({
+          title: `PDF DSP & Foto KIA — DUFA Cup II (${dspPages.length} Hal A4)`,
+          subtitle: 'Kop Denpasar United Football Academy Cup II • Profil + Foto + Foto KIA langsung di bawahnya.',
+          filenameBase: `DSP_KIA_DUFA_Cup_II_${safeTeam}`,
+          pageWidthMm: 210,
+          pageHeightMm: 297,
+          pageDataUrls: dspPages
+        });
+      }
+
+      // ============================================================
+      // DNP PHOTO GRID & TABLE RENDERING
+      // ============================================================
+      function getFilteredPlayers() {
+        const q = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
+        const teamF = document.getElementById('filterTeam').value;
+        const kuF = document.getElementById('filterKU').value;
+        return state.players.filter(p => {
+          if (teamF !== 'ALL' && p.team !== teamF) return false;
+          if (kuF !== 'ALL' && p.ku !== kuF) return false;
+          if (q) {
+            const hay = `${p.name} ${p.team} ${p.number} ${p.code} ${p.position}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderTeamFilterOptions() {
+        const sel = document.getElementById('filterTeam');
+        const current = sel.value;
+        const teams = Array.from(new Set(state.players.map(p => p.team))).sort();
+        sel.innerHTML = '<option value="ALL">Semua Tim</option>' +
+          teams.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        if (teams.includes(current)) sel.value = current;
+      }
+
+      function applyDnpViewMode() {
+        const isPhoto = (state.dnpView || 'photo') === 'photo';
+        document.getElementById('dnpPhotoGridWrap').classList.toggle('hidden', !isPhoto);
+        document.getElementById('dnpTableWrap').classList.toggle('hidden', isPhoto);
+        document.getElementById('btnViewPhotoDnp').classList.toggle('active', isPhoto);
+        document.getElementById('btnViewTableDnp').classList.toggle('active', !isPhoto);
+      }
+
+      function renderDnpTable() {
+        renderTeamFilterOptions();
+        applyDnpViewMode();
+        const list = getFilteredPlayers();
+        const tbody = document.getElementById('dnpTableBody');
+        const photoGrid = document.getElementById('dnpPhotoGrid');
+
+        document.getElementById('headerTotalCount').textContent = state.players.length;
+        document.getElementById('tabDnpBadge').textContent = state.players.length;
+        document.getElementById('statTotal').textContent = state.players.length;
+
+        const playersCount = list.filter(p => p.position !== 'Pelatih / Ofisial').length;
+        const officialsCount = list.filter(p => p.position === 'Pelatih / Ofisial').length;
+        const verifiedCount = list.filter(p => p.verified).length;
+
+        document.getElementById('statPlayers').textContent = `${playersCount} / 15`;
+        document.getElementById('statOfficials').textContent = `${officialsCount} / 3`;
+        document.getElementById('statVerified').textContent = verifiedCount;
+
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-zinc-500">Belum ada peserta pada filter ini.</td></tr>`;
+          photoGrid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-zinc-500">Belum ada peserta pada filter ini. Tambahkan peserta di tab <strong>Input &amp; Preview ID Card</strong>.</div>`;
+          return;
+        }
+
+        // Render Album Foto DNP Cards
+        photoGrid.innerHTML = list.map((p) => {
+          const imgHtml = p.photo
+            ? `<img src="${p.photo}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />`
+            : `<div class="w-full h-full flex flex-col items-center justify-center bg-zinc-900 text-zinc-500">
+                 <i data-lucide="user-round" class="w-10 h-10 mb-1"></i>
+                 <span class="text-[10px]">Belum ada foto</span>
+               </div>`;
+
+          return `
+            <div class="bg-[#0B0B10] rounded-xl border ${p.verified ? 'border-emerald-500/40' : 'border-amber-500/30'} overflow-hidden flex flex-col shadow-lg">
+              <div class="relative aspect-[3/4] bg-zinc-900 overflow-hidden">
+                ${imgHtml}
+                <div class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/80 border border-amber-400/60 text-amber-300 font-sport text-[11px] font-bold">
+                  ${escapeHtml(p.ku)}
+                </div>
+                <div class="absolute top-2 right-2 w-8 h-8 rounded-lg bg-gradient-to-br from-red-600 to-red-900 border border-amber-300 flex items-center justify-center font-sport text-base font-bold text-white shadow">
+                  ${escapeHtml(p.number)}
+                </div>
+                <button type="button" data-action="toggle-verify" data-id="${p.id}"
+                  class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-sm transition ${p.verified
+                    ? 'bg-emerald-600/90 border-emerald-300 text-white'
+                    : 'bg-black/75 border-zinc-600 text-zinc-300 hover:text-white'}">
+                  ${p.verified ? '✓ Lolos' : '☐ Screening'}
+                </button>
+              </div>
+              <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="font-bold text-xs text-white truncate" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+                  <div class="text-[10px] text-amber-300/90 font-semibold truncate">${escapeHtml(p.team)}</div>
+                  <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(p.position)} • ${p.birthYear || '-'}</div>
+                  <div class="text-[9.5px] mt-0.5 font-semibold ${p.kiaPhoto ? 'text-sky-400' : 'text-zinc-500'}">${p.kiaPhoto ? '✓ Foto KIA siap' : '○ KIA belum upload'}</div>
+                </div>
+                <div class="flex items-center gap-1 pt-1.5 border-t border-zinc-800">
+                  <button type="button" data-action="pdf" data-id="${p.id}" class="flex-1 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-black text-[10px] font-bold flex items-center justify-center gap-1 transition">
+                    <i data-lucide="file-down" class="w-3 h-3"></i> B4
+                  </button>
+                  <button type="button" data-action="edit" data-id="${p.id}" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition" title="Edit / Upload Foto">
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                  </button>
+                  <button type="button" data-action="delete" data-id="${p.id}" class="p-1.5 rounded-lg bg-red-950/60 hover:bg-red-700 text-red-300 hover:text-white transition" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        // Render Table Rows
+        tbody.innerHTML = list.map((p, idx) => {
+          const thumb = p.photo
+            ? `<img src="${p.photo}" alt="" class="w-10 h-12 rounded-lg object-cover border border-amber-400/50 shrink-0" />`
+            : `<div class="w-10 h-12 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-500 shrink-0"><i data-lucide="user-round" class="w-4 h-4"></i></div>`;
+
+          return `
+            <tr class="hover:bg-white/[0.025] transition">
+              <td class="py-3 px-3 text-zinc-400 font-mono">${idx + 1}</td>
+              <td class="py-3 px-3">
+                <div class="flex items-center gap-2.5">
+                  ${thumb}
+                  <div>
+                    <div class="font-bold text-white">${escapeHtml(p.name)}</div>
+                    <div class="text-[10px] font-mono text-amber-300/80">${escapeHtml(p.code)}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3 px-3">
+                <div class="font-semibold text-zinc-200">${escapeHtml(p.team)}</div>
+                <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-red-950/80 border border-red-700/60 text-red-200 text-[10px] font-bold">${escapeHtml(p.ku)}</span>
+              </td>
+              <td class="py-3 px-3 text-center">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-red-700 to-black border border-amber-400/60 font-sport text-base font-bold text-white">
+                  ${escapeHtml(p.number)}
+                </span>
+              </td>
+              <td class="py-3 px-3">
+                <div class="text-zinc-200">${escapeHtml(p.position)}</div>
+                <div class="text-[10px] text-zinc-500">${p.birthYear ? 'Lahir: ' + p.birthYear : 'Thn lahir: -'}</div>
+              </td>
+              <td class="py-3 px-3 text-center">
+                <button type="button" data-action="toggle-verify" data-id="${p.id}"
+                  class="px-2.5 py-1 rounded-full text-[10px] font-bold border transition ${p.verified
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-white'}">
+                  ${p.verified ? '✓ Lolos' : 'Belum'}
+                </button>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" data-action="pdf" data-id="${p.id}" title="Download PDF B4"
+                    class="p-2 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-black transition">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-action="edit" data-id="${p.id}" title="Edit / Preview"
+                    class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-action="delete" data-id="${p.id}" title="Hapus"
+                    class="p-2 rounded-lg bg-red-950/60 hover:bg-red-700 text-red-300 hover:text-white transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderSponsors() {
+        const listEl = document.getElementById('sponsorList');
+        if (state.sponsors.length === 0) {
+          listEl.innerHTML = '<div class="text-xs text-zinc-500 py-3 text-center">Belum ada sponsor aktif. Tambahkan di atas.</div>';
+          return;
+        }
+        listEl.innerHTML = state.sponsors.map(s => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#0B0B10] border border-zinc-800">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.tier === 'Gold' ? 'bg-amber-500/20 text-amber-300' : 'bg-zinc-800 text-zinc-300'}">${escapeHtml(s.tier)}</span>
+              <span class="text-xs font-semibold text-white">${escapeHtml(s.name)}</span>
+            </div>
+            <button type="button" data-remove-sponsor="${s.id}" class="p-1.5 rounded-lg hover:bg-red-900/50 text-zinc-400 hover:text-red-300 transition">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>`).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-view').forEach(sec => sec.classList.add('hidden'));
+        const activeView = document.getElementById('view-' + tabName);
+        if (activeView) activeView.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        if (tabName === 'dnp') renderDnpTable();
+        if (tabName === 'rules') renderSponsors();
+      }
+
+      function resetForm() {
+        document.getElementById('editingId').value = '';
+        document.getElementById('inputName').value = '';
+        document.getElementById('inputNumber').value = '';
+        document.getElementById('inputBirthDate').value = '';
+        document.getElementById('inputNisnKia').value = '';
+        document.getElementById('inputBirthYear').value = '';
+        document.getElementById('inputPhoto').value = '';
+        document.getElementById('inputKiaPhoto').value = '';
+        currentPhotoData = '';
+        currentKiaData = '';
+        updateKiaThumb();
+        document.getElementById('editModeBadge').classList.add('hidden');
+        document.getElementById('btnSaveText').textContent = 'Simpan ke DNP';
+        updateLivePreview();
+      }
+
+      function handleDnpActionClick(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const player = state.players.find(p => p.id === id);
+        if (!player) return;
+
+        if (action === 'toggle-verify') {
+          player.verified = !player.verified;
+          saveState();
+          renderDnpTable();
+          showToast(`${player.name}: ${player.verified ? 'Lolos Screening' : 'Belum Screening'}`);
+        } else if (action === 'pdf') {
+          const safeName = player.name.replace(/[^a-zA-Z0-9]+/g, '_');
+          downloadCardsPdf([player], `${safeName}_${player.number}`);
+        } else if (action === 'edit') {
+          document.getElementById('editingId').value = player.id;
+          document.getElementById('inputTeam').value = player.team;
+          document.getElementById('inputKU').value = player.ku;
+          document.getElementById('inputName').value = player.name;
+          document.getElementById('inputNumber').value = player.number;
+          document.getElementById('inputPosition').value = player.position;
+          document.getElementById('inputBirthDate').value = player.birthDate || '';
+          document.getElementById('inputNisnKia').value = player.nisnKia || '';
+          document.getElementById('inputBirthYear').value = player.birthYear || '';
+          currentPhotoData = player.photo || '';
+          currentKiaData = player.kiaPhoto || '';
+          updateKiaThumb();
+          document.getElementById('editModeBadge').classList.remove('hidden');
+          document.getElementById('btnSaveText').textContent = 'Simpan Perubahan';
+          updateLivePreview();
+          switchTab('input');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (action === 'delete') {
+          openConfirm(
+            'Hapus Peserta dari DNP?',
+            `Apakah Anda yakin ingin menghapus ${player.name} (#${player.number} • ${player.team}) dari Daftar Nama Pemain?`,
+            () => {
+              state.players = state.players.filter(x => x.id !== id);
+              saveState();
+              renderDnpTable();
+              showToast(`${player.name} dihapus dari DNP.`);
+            }
+          );
+        }
+      }
+
+      // ============================================================
+      // EVENT LISTENERS
+      // ============================================================
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      ['inputTeam', 'inputKU', 'inputName', 'inputNumber', 'inputPosition', 'inputBirthYear'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateLivePreview);
+        document.getElementById(id).addEventListener('change', updateLivePreview);
+      });
+
+      document.getElementById('cfgEventName').addEventListener('input', (e) => {
+        state.eventName = e.target.value;
+        saveState();
+        updateLivePreview();
+      });
+
+      document.getElementById('cfgPdfMode').addEventListener('change', (e) => {
+        state.pdfMode = e.target.value;
+        saveState();
+      });
+
+      document.getElementById('btnTriggerPhoto').addEventListener('click', () => {
+        document.getElementById('inputPhoto').click();
+      });
+      document.getElementById('inputPhoto').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        processUploadedImage(file, 480, 640, false, (dataUrl) => {
+          currentPhotoData = dataUrl;
+          updateLivePreview();
+          showToast('Foto peserta siap di ID Card & Album Foto DNP!');
+        });
+      });
+      document.getElementById('btnClearPhoto').addEventListener('click', () => {
+        currentPhotoData = '';
+        document.getElementById('inputPhoto').value = '';
+        updateLivePreview();
+      });
+
+      document.getElementById('btnTriggerKia').addEventListener('click', () => {
+        document.getElementById('inputKiaPhoto').click();
+      });
+      document.getElementById('inputKiaPhoto').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        processUploadedImage(file, 720, 450, true, (dataUrl) => {
+          currentKiaData = dataUrl;
+          updateKiaThumb();
+          showToast('Foto KIA berhasil dilampirkan (siap dicetak di PDF DSP)!');
+        });
+      });
+      document.getElementById('btnClearKia').addEventListener('click', () => {
+        currentKiaData = '';
+        document.getElementById('inputKiaPhoto').value = '';
+        updateKiaThumb();
+      });
+
+      document.getElementById('inputBirthDate').addEventListener('change', (e) => {
+        const v = e.target.value;
+        if (v && /^\d{4}-/.test(v)) {
+          document.getElementById('inputBirthYear').value = v.slice(0, 4);
+          updateLivePreview();
+        }
+      });
+      document.getElementById('cfgTeamCity').addEventListener('input', (e) => {
+        state.teamCity = e.target.value;
+        saveState();
+      });
+      document.getElementById('cfgTeamProv').addEventListener('input', (e) => {
+        state.teamProv = e.target.value;
+        saveState();
+      });
+
+      document.getElementById('btnUploadLogo').addEventListener('click', () => {
+        document.getElementById('inputClubLogo').click();
+      });
+      document.getElementById('inputClubLogo').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        processUploadedImage(file, 260, 260, true, (dataUrl) => {
+          state.clubLogo = dataUrl;
+          saveState();
+          updateLivePreview();
+          showToast('Logo tim/turnamen diperbarui!');
+        });
+      });
+      document.getElementById('btnResetLogo').addEventListener('click', () => {
+        state.clubLogo = '';
+        document.getElementById('inputClubLogo').value = '';
+        saveState();
+        updateLivePreview();
+        showToast('Logo dikembalikan ke emblem Badung United.');
+      });
+
+      document.getElementById('playerForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const team = document.getElementById('inputTeam').value.trim();
+        const ku = document.getElementById('inputKU').value;
+        const name = document.getElementById('inputName').value.trim();
+        const number = parseInt(document.getElementById('inputNumber').value, 10);
+        const position = document.getElementById('inputPosition').value;
+        const birthDate = document.getElementById('inputBirthDate').value || '';
+        const nisnKia = (document.getElementById('inputNisnKia').value || '').trim();
+        let birthYear = document.getElementById('inputBirthYear').value ? parseInt(document.getElementById('inputBirthYear').value, 10) : '';
+        if (!birthYear && birthDate && /^\d{4}-/.test(birthDate)) birthYear = parseInt(birthDate.slice(0, 4), 10);
+        const editId = document.getElementById('editingId').value;
+
+        if (!team || !name || !number) {
+          showToast('Mohon lengkapi Nama Team, Nama Peserta, dan Nomor Punggung.', 'err');
+          return;
+        }
+        if (checkDuplicateNumber()) {
+          showToast(`Nomor punggung ${number} sudah dipakai di ${team} (${ku}).`, 'err');
+          return;
+        }
+
+        const code = generateCode(team, ku, number);
+        if (editId) {
+          const idx = state.players.findIndex(p => p.id === editId);
+          if (idx !== -1) {
+            state.players[idx] = Object.assign({}, state.players[idx], {
+              code, team, ku, name, number, position, birthYear, birthDate, nisnKia, photo: currentPhotoData, kiaPhoto: currentKiaData
+            });
+          }
+          showToast(`Data ${name} diperbarui di DNP Foto!`);
+        } else {
+          state.players.unshift({
+            id: 'p_' + Date.now(),
+            code, team, ku, name, number, position, birthYear, birthDate, nisnKia,
+            photo: currentPhotoData,
+            kiaPhoto: currentKiaData,
+            verified: false
+          });
+          showToast(`${name} (#${number}) berhasil masuk ke DNP Foto!`);
+        }
+
+        saveState();
+        renderDnpTable();
+        resetForm();
+      });
+
+      document.getElementById('btnDownloadSinglePdf').addEventListener('click', () => {
+        const p = getCurrentDraftPlayer();
+        const safeName = (p.name || 'Peserta').replace(/[^a-zA-Z0-9]+/g, '_');
+        downloadCardsPdf([p], `${safeName}_${p.number}`);
+      });
+
+      document.getElementById('btnResetForm').addEventListener('click', resetForm);
+
+      document.getElementById('btnQuickBatchPdf').addEventListener('click', () => {
+        downloadCardsPdf(state.players, 'Semua_Peserta_DNP');
+      });
+      document.getElementById('btnDownloadAllCardsPdf').addEventListener('click', () => {
+        downloadCardsPdf(getFilteredPlayers(), 'DNP_Terfilter');
+      });
+      document.getElementById('btnDownloadDnpPdf').addEventListener('click', downloadOfficialDnpPdf);
+
+      document.getElementById('btnViewPhotoDnp').addEventListener('click', () => {
+        state.dnpView = 'photo';
+        saveState();
+        applyDnpViewMode();
+      });
+      document.getElementById('btnViewTableDnp').addEventListener('click', () => {
+        state.dnpView = 'table';
+        saveState();
+        applyDnpViewMode();
+      });
+
+      ['filterSearch', 'filterTeam', 'filterKU'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderDnpTable);
+        document.getElementById(id).addEventListener('change', renderDnpTable);
+      });
+
+      document.getElementById('dnpTableBody').addEventListener('click', handleDnpActionClick);
+      document.getElementById('dnpPhotoGrid').addEventListener('click', handleDnpActionClick);
+
+      // Export Modal Controls
+      document.getElementById('btnCloseExportModal').addEventListener('click', closeExportModal);
+      document.getElementById('btnBrowserPrintPdf').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Export CSV
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const list = getFilteredPlayers();
+        if (list.length === 0) return showToast('Tidak ada data untuk diekspor.', 'warn');
+        const headers = ['Kode ID', 'Nama Tim', 'KU', 'Nama Peserta', 'No Punggung', 'Posisi', 'Tahun Lahir', 'Status Screening'];
+        const rows = list.map(p => [
+          p.code, p.team, p.ku, p.name, p.number, p.position, p.birthYear || '', p.verified ? 'Lolos' : 'Belum'
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+        const csv = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'DNP_Badung_United.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('File CSV DNP berhasil diunduh!');
+      });
+
+      document.getElementById('btnImportCsv').addEventListener('click', () => {
+        document.getElementById('inputImportJson').click();
+      });
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const text = ev.target.result || '';
+          const lines = text.split(/\r?\n/).filter(l => l.trim());
+          if (lines.length < 2) return showToast('File CSV kosong atau format tidak sesuai.', 'err');
+          let added = 0;
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+            if (cols.length >= 5) {
+              const team = cols[1] || 'Badung United';
+              const ku = KU_RULES[cols[2]] ? cols[2] : 'KU-12';
+              const name = cols[3];
+              const number = parseInt(cols[4], 10) || (10 + i);
+              const position = cols[5] || 'Pemain';
+              const birthYear = parseInt(cols[6], 10) || '';
+              if (name) {
+                state.players.push({
+                  id: 'p_imp_' + Date.now() + '_' + i,
+                  code: generateCode(team, ku, number),
+                  team, ku, name, number, position, birthYear,
+                  photo: '',
+                  verified: (cols[7] || '').toLowerCase() === 'lolos'
+                });
+                added++;
+              }
+            }
+          }
+          saveState();
+          renderDnpTable();
+          showToast(`Berhasil mengimpor ${added} peserta ke DNP!`);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnAddSponsor').addEventListener('click', () => {
+        const name = document.getElementById('inputSponsorName').value.trim();
+        const tier = document.getElementById('inputSponsorTier').value;
+        if (!name) return showToast('Masukkan nama sponsor terlebih dahulu.', 'warn');
+        state.sponsors.push({ id: 'sp_' + Date.now(), name, tier });
+        document.getElementById('inputSponsorName').value = '';
+        saveState();
+        renderSponsors();
+        updateLivePreview();
+        showToast(`Sponsor "${name}" ditambahkan ke kartu ID Card!`);
+      });
+
+      document.getElementById('sponsorList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-remove-sponsor]');
+        if (!btn) return;
+        const id = btn.dataset.removeSponsor;
+        state.sponsors = state.sponsors.filter(s => s.id !== id);
+        saveState();
+        renderSponsors();
+        updateLivePreview();
+      });
+
+      document.getElementById('btnSaveSyncUrl').addEventListener('click', () => {
+        state.syncUrl = document.getElementById('inputSyncUrl').value.trim();
+        saveState();
+        showToast('URL Google Apps Script disimpan!');
+      });
+
+      document.getElementById('btnSyncNow').addEventListener('click', async () => {
+        const url = (state.syncUrl || document.getElementById('inputSyncUrl').value || '').trim();
+        if (!url || !url.startsWith('https://')) {
+          showToast('Masukkan URL Web App HTTPS Google Apps Script terlebih dahulu.', 'warn');
+          return;
+        }
+        try {
+          showToast('Mengirim data DNP ke Google Sheets...');
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ players: state.players })
+          });
+          showToast(`Permintaan kirim ${state.players.length} peserta terkirim ke Google Sheets!`);
+        } catch (err) {
+          showToast('Gagal terhubung ke Apps Script dari pratinjau ini. Gunakan Export CSV atau buka via GitHub Pages.', 'err');
+        }
+      });
+
+      document.getElementById('btnCopyGas').addEventListener('click', () => {
+        const code = document.getElementById('gasCodeBlock').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(() => showToast('Kode Apps Script berhasil disalin!')).catch(() => fallbackCopy(code));
+        } else {
+          fallbackCopy(code);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Kode Apps Script berhasil disalin!'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        if (pendingConfirmCallback) pendingConfirmCallback();
+        closeConfirm();
+      });
+
+      // Init UI
+      document.getElementById('cfgTeamCity').value = state.teamCity || 'Denpasar';
+      document.getElementById('cfgTeamProv').value = state.teamProv || 'Bali';
+      document.getElementById('cfgEventName').value = state.eventName || 'BADUNG UNITED GRASSROOT • DUFA CUP II';
+      document.getElementById('cfgPdfMode').value = state.pdfMode || 'b4_card';
+      document.getElementById('inputSyncUrl').value = state.syncUrl || '';
+      renderDnpTable();
+      renderSponsors();
+      updateLivePreview();
+    })();
+  </script>
+</body>
+</html>
